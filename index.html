@@ -729,9 +729,12 @@
                       <div class="tx-sub"><span class="pill">${t.cat}</span></div>
                     </div>
                   </div>
-                  <div class="tx-right">
-                    <div class="tx-amount">${fmt(t.amount)}</div>
-                    <div class="tx-method"><span class="pill ${t.method === "Tarjeta CMR" ? "cmr" : "deb"}">${t.method}</span></div>
+                  <div class="tx-right" style="display:flex;align-items:center;gap:10px">
+                    <div>
+                      <div class="tx-amount">${fmt(t.amount)}</div>
+                      <div class="tx-method"><span class="pill ${t.method === "Tarjeta CMR" ? "cmr" : "deb"}">${t.method}</span></div>
+                    </div>
+                    <button class="back-btn del-expense" data-date="${t.date}" data-place="${encodeURIComponent(t.place)}" data-desc="${encodeURIComponent(t.desc)}" data-amount="${t.amount}" title="Borrar del Excel" style="padding:4px 9px;font-size:0.74rem;color:var(--rose);border-color:rgba(251,113,133,0.28)">✕</button>
                   </div>
                 </div>
               `).join("")}
@@ -1500,6 +1503,37 @@
       } else {
         localStorage.setItem(STORAGE_KEY, next.trim());
         syncFromSheet(next.trim());
+      }
+    });
+
+    document.getElementById("mainArea").addEventListener("click", async (e) => {
+      const btn = e.target.closest(".del-expense");
+      if (!btn) return;
+      const url = localStorage.getItem(STORAGE_KEY);
+      if (!url) {
+        alert("Primero conecta tu Google Sheet con el botón 'Conectar Sheet' en la barra lateral.");
+        return;
+      }
+      const date = btn.dataset.date;
+      const place = decodeURIComponent(btn.dataset.place || "");
+      const desc = decodeURIComponent(btn.dataset.desc || "");
+      const amount = parseFloat(btn.dataset.amount);
+      if (!confirm(`¿Borrar "${place}${desc ? " · " + desc : ""}" (${fmt(amount)}) de tu Excel?`)) return;
+      btn.disabled = true;
+      btn.textContent = "...";
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          body: JSON.stringify({ action: "deleteExpense", date, place, desc, amount })
+        });
+        const result = await res.json();
+        if (!res.ok || !result.ok) throw new Error(result.error || "Error al borrar");
+        lastExpenseBanner = `✓ "${place}" (${fmt(amount)}) eliminado del Excel.`;
+        await syncFromSheet(url);
+      } catch (err) {
+        alert("No se pudo borrar del Excel. Verifica que actualizaste Apps Script con deleteExpense.");
+        btn.disabled = false;
+        btn.textContent = "✕";
       }
     });
 
