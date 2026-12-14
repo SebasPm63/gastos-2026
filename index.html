@@ -45,6 +45,8 @@
       overflow-y: auto;
     }
     .brand { padding: 0 8px; }
+    .mobile-menu-btn { display: none; }
+    .sidebar-drawer { display: flex; flex-direction: column; gap: 15px; flex: 1; }
     .brand h2 {
       font-size: 1.15rem;
       font-weight: 700;
@@ -258,7 +260,45 @@
     .two-col { display: grid; grid-template-columns: 1fr 1.15fr; gap: 16px; }
     @media (max-width: 880px) {
       body { flex-direction: column; }
-      .sidebar { width: 100%; height: auto; position: static; }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        padding: 12px 16px;
+        gap: 12px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 7px 12px;
+        border-radius: 10px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .sidebar-drawer {
+        display: none;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .sidebar.open .sidebar-drawer { display: flex; }
+      .main { padding: 18px 16px 40px; }
       .two-col { grid-template-columns: 1fr; }
     }
 
@@ -484,12 +524,16 @@
   </style>
 </head>
 <body>
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
     <div class="brand">
-      <h2><span class="brand-dot"></span> Gastos 2026</h2>
-      <span>Edición Midnight · Solo lectura</span>
+      <div>
+        <h2><span class="brand-dot"></span> Gastos 2026</h2>
+        <span>Edición Midnight · Solo lectura</span>
+      </div>
+      <button class="mobile-menu-btn" id="btnMobileMenu" type="button" aria-expanded="false">☰ Menú</button>
     </div>
 
+    <div class="sidebar-drawer" id="sidebarDrawer">
     <div class="month-switch">
       <button class="month-btn active" data-month="dic">Dic 2026</button>
       <button class="month-btn" data-month="nov">Nov 2026</button>
@@ -556,6 +600,7 @@
         <button id="btnSync" class="back-btn" style="flex:1;justify-content:center;padding:7px 10px;font-size:0.76rem">Conectar Sheet</button>
         <button id="btnResetUrl" class="back-btn" style="display:none;padding:7px 9px;font-size:0.76rem" title="Cambiar URL">⚙️</button>
       </div>
+    </div>
     </div>
   </aside>
 
@@ -1309,11 +1354,25 @@
       `;
     }
 
+    const sidebarEl = document.getElementById("sidebar");
+    const mobileMenuBtn = document.getElementById("btnMobileMenu");
+    const closeMobileMenu = () => {
+      sidebarEl.classList.remove("open");
+      mobileMenuBtn.textContent = "☰ Menú";
+      mobileMenuBtn.setAttribute("aria-expanded", "false");
+    };
+    mobileMenuBtn.addEventListener("click", () => {
+      const isOpen = sidebarEl.classList.toggle("open");
+      mobileMenuBtn.textContent = isOpen ? "✕ Cerrar" : "☰ Menú";
+      mobileMenuBtn.setAttribute("aria-expanded", String(isOpen));
+    });
+
     document.querySelectorAll(".month-btn").forEach(b => b.addEventListener("click", () => {
       document.querySelectorAll(".month-btn").forEach(x => x.classList.remove("active"));
       b.classList.add("active");
       activeMonth = b.dataset.month;
       selectedCategory = null;
+      closeMobileMenu();
       render();
     }));
 
@@ -1322,6 +1381,7 @@
       b.classList.add("active");
       activeView = b.dataset.view;
       selectedCategory = null;
+      closeMobileMenu();
       render();
     }));
 
