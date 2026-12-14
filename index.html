@@ -688,6 +688,7 @@
     let simFixed = decFixed.map(x => ({ ...x }));
     let simExtras = [];
     let lastSaveBanner = "";
+    let lastExpenseBanner = "";
 
     let activeMonth = "dic";
     let activeView = "cmr";
@@ -1081,11 +1082,28 @@
         `;
         return;
       }
+      const baseCats = ["Otros", "Compras Plaza Vea", "Gastos Ocio", "Cenas y/o Almuerzos", "Minimarket", "Suscripciones", "Starbucks", "Taxi", "Mototaxi", "Pizza", "Hamburguesas", "Ropa", "Comida UTP"];
+      const allCats = [...new Set([...baseCats, ...decTransactions.map(t => t.cat)])].sort();
       const cats = [...new Set(decTransactions.map(t => t.cat))].sort();
       const days = [...new Set(decTransactions.map(t => t.date))].sort().reverse();
+      const todayIso = new Date().toLocaleDateString("en-CA");
       main.innerHTML = `
         <div class="page-header">
           <div><h1>Gastos Diarios · Diciembre 2026</h1><p id="txSubtitle">${decTransactions.length} registros agrupados por día</p></div>
+        </div>
+        <div class="card">
+          <div class="card-title">+ Registrar Gasto Diario</div>
+          <div class="card-sub">Guarda directo en tu Google Sheet (Respuestas de formulario 1) y actualiza tus tarjetas al instante</div>
+          <div class="filters" style="margin-bottom:0">
+            <input type="date" id="expDate" value="${todayIso}" style="max-width:155px;min-width:140px" />
+            <input type="text" id="expPlace" placeholder="Lugar (ej. Plaza Vea, Starbucks, InDrive)" style="min-width:180px" />
+            <input type="text" id="expDesc" placeholder="Descripción (opcional)" style="min-width:170px" />
+            <select id="expCat">${allCats.map(c => `<option value="${c}">${c}</option>`).join("")}</select>
+            <select id="expMethod"><option value="Efectivo/Débito">Efectivo/Débito</option><option value="Tarjeta CMR">Tarjeta CMR</option></select>
+            <input type="number" id="expAmt" step="0.01" min="0" inputmode="decimal" placeholder="Monto (S/)" style="max-width:140px;min-width:110px" />
+            <button class="back-btn" id="btnSaveExpense" style="background:rgba(52,211,153,0.16);border-color:rgba(52,211,153,0.45);color:var(--emerald)">Guardar Gasto</button>
+          </div>
+          <div id="saveExpenseMsg" style="font-size:0.78rem;margin-top:10px;${lastExpenseBanner ? "color:var(--emerald)" : "display:none"}">${lastExpenseBanner}</div>
         </div>
         <div class="kpi-grid">
           <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Total Filtrado</div><div class="kpi-value" id="gdTotal">S/ 0.00</div><div class="kpi-sub">Suma de los resultados visibles</div></div>
@@ -1100,6 +1118,47 @@
         </div>
         <div id="txFeed"></div>
       `;
+      lastExpenseBanner = "";
+      document.getElementById("btnSaveExpense").addEventListener("click", async () => {
+        const msgEl = document.getElementById("saveExpenseMsg");
+        const showMsg = (txt, color) => { msgEl.textContent = txt; msgEl.style.color = color; msgEl.style.display = "block"; };
+        const url = localStorage.getItem(STORAGE_KEY);
+        if (!url) {
+          showMsg("Primero conecta tu Google Sheet desde el menú (Conectar Sheet).", "var(--amber)");
+          return;
+        }
+        const date = document.getElementById("expDate").value || todayIso;
+        const place = document.getElementById("expPlace").value.trim();
+        const desc = document.getElementById("expDesc").value.trim() || place;
+        const cat = document.getElementById("expCat").value;
+        const method = document.getElementById("expMethod").value;
+        const amount = parseFloat(document.getElementById("expAmt").value);
+        if (!place) {
+          showMsg("Ingresa el lugar del gasto.", "var(--amber)");
+          return;
+        }
+        if (!amount || amount <= 0) {
+          showMsg("Ingresa un monto válido mayor a 0.", "var(--amber)");
+          return;
+        }
+        const btn = document.getElementById("btnSaveExpense");
+        btn.disabled = true;
+        btn.textContent = "Guardando...";
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            body: JSON.stringify({ action: "addExpense", date, amount, place, desc, cat, method })
+          });
+          const result = await res.json();
+          if (!res.ok || !result.ok) throw new Error(result.error || "Error al guardar");
+          lastExpenseBanner = `✓ "${place}" (${fmt(amount)} · ${method}) guardado en Excel y sincronizado.`;
+          await syncFromSheet(url);
+        } catch (err) {
+          showMsg("No se pudo guardar el gasto. Verifica que actualizaste el Apps Script con addExpense.", "var(--rose)");
+          btn.disabled = false;
+          btn.textContent = "Guardar Gasto";
+        }
+      });
       const updateFeed = () => {
         const q = document.getElementById("searchInput").value.toLowerCase();
         const day = document.getElementById("dayFilter").value;
