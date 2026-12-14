@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Gastos 2026 — Midnight Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #050811;
+      --sidebar: #090f1e;
+      --surface: #0e1629;
+      --surface-2: #15203b;
+      --border: rgba(148, 163, 184, 0.13);
+      --text: #f1f5f9;
+      --muted: #8b9bb4;
+      --cyan: #22d3ee;
+      --indigo: #818cf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* Sidebar Midnight */
+    .sidebar {
+      width: 288px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #0a1122 0%, #060a15 100%);
+      border-right: 1px solid var(--border);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand { padding: 0 8px; }
+    .brand h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+    .brand span { display: block; font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
+
+    .month-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .month-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .month-btn.active {
+      background: var(--surface-2);
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.25);
+    }
+
+    .nav-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 0 10px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 6px; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.015);
+      border: 1px solid rgba(148, 163, 184, 0.07);
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.91rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.045);
+      border-color: rgba(148, 163, 184, 0.18);
+      color: var(--text);
+      transform: translateX(2px);
+    }
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(129, 140, 248, 0.14));
+      border-color: rgba(34, 211, 238, 0.35);
+      box-shadow: 0 6px 18px rgba(34, 211, 238, 0.1);
+      color: #fff;
+      font-weight: 600;
+    }
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .nav-icon {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--muted);
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover .nav-icon { color: var(--text); background: rgba(148, 163, 184, 0.16); }
+    .nav-btn.active .nav-icon {
+      background: rgba(34, 211, 238, 0.2);
+      color: var(--cyan);
+    }
+    .nav-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .nav-btn.active .nav-tag { background: rgba(34, 211, 238, 0.2); color: var(--cyan); }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .sidebar-footer strong { color: var(--emerald); }
+
+    /* Main Content */
+    .main { flex: 1; padding: 28px 32px 56px; min-height: 100vh; transition: background 0.25s ease; }
+    .main > * { max-width: 1080px; }
+    .main.theme-cmr {
+      background: linear-gradient(155deg, #063f30 0%, #052c22 48%, #031a14 100%);
+    }
+    .main.theme-cmr .tx-card {
+      background: rgba(5, 36, 28, 0.72);
+      border-color: rgba(52, 211, 153, 0.22);
+    }
+    .main.theme-cmr .tx-card:hover {
+      background: rgba(6, 52, 40, 0.88);
+      border-color: rgba(52, 211, 153, 0.4);
+    }
+    .main.theme-bcp {
+      background: linear-gradient(155deg, #0b1a3d 0%, #071129 52%, #050a18 100%);
+    }
+    .main.theme-bcp .tx-card {
+      background: rgba(11, 24, 56, 0.72);
+      border-color: rgba(96, 165, 250, 0.18);
+    }
+    .main.theme-bcp .tx-card:hover {
+      background: rgba(16, 34, 77, 0.88);
+      border-color: rgba(255, 138, 43, 0.35);
+    }
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 22px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .page-header h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .page-header p { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .back-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 16px 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: var(--accent, var(--cyan));
+    }
+    .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.6rem; font-weight: 700; margin-top: 8px; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .card-title { font-size: 0.96rem; font-weight: 600; margin-bottom: 4px; }
+    .card-sub { font-size: 0.78rem; color: var(--muted); margin-bottom: 16px; }
+    .chart-wrap { position: relative; height: 300px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1.15fr; gap: 16px; }
+    @media (max-width: 880px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    /* Interactive Category Rows */
+    .cat-item {
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      margin-bottom: 6px;
+    }
+    .cat-item:hover {
+      background: var(--surface-2);
+      border-color: rgba(34, 211, 238, 0.28);
+      transform: translateX(3px);
+    }
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      margin-bottom: 6px;
+    }
+    .cat-arrow { color: var(--muted); font-size: 0.8rem; margin-left: 6px; }
+    .cat-item:hover .cat-arrow { color: var(--cyan); }
+    .bar-track { height: 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.12); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--indigo)); }
+
+    /* Category Cards Grid */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .cat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cat-card:hover {
+      background: var(--surface-2);
+      border-color: rgba(34, 211, 238, 0.35);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+    }
+    .cat-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .cat-card-name {
+      font-size: 0.96rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cat-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .cat-card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .cat-card-amount { font-size: 1.28rem; font-weight: 700; }
+    .cat-card-sub { font-size: 0.76rem; color: var(--muted); }
+
+    /* Visual CMR Card */
+    .cmr-hero {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 920px) { .cmr-hero { grid-template-columns: 1fr; } }
+    .virtual-card {
+      background: linear-gradient(135deg, #064e3b 0%, #065f46 48%, #059669 100%);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      border-radius: 18px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 190px;
+      box-shadow: 0 14px 32px rgba(5, 150, 105, 0.28);
+      position: relative;
+      overflow: hidden;
+    }
+    .virtual-card.bcp {
+      background: linear-gradient(135deg, #1448bd 0%, #1d5ee6 52%, #2b74ff 100%);
+      border-color: rgba(255, 138, 43, 0.55);
+      box-shadow: 0 14px 32px rgba(29, 94, 230, 0.32);
+    }
+    .cmr-panel {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.2), rgba(6, 78, 59, 0.45));
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .cmr-panel .card {
+      background: rgba(4, 34, 26, 0.72);
+      border-color: rgba(52, 211, 153, 0.25);
+    }
+    .bcp-panel {
+      background: linear-gradient(145deg, rgba(20, 42, 92, 0.55), rgba(9, 18, 44, 0.72));
+      border: 1px solid rgba(96, 165, 250, 0.24);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .bcp-panel .card {
+      background: rgba(9, 18, 44, 0.78);
+      border-color: rgba(96, 165, 250, 0.22);
+    }
+    .virtual-card::after {
+      content: "";
+      position: absolute;
+      width: 180px; height: 180px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.06);
+      top: -60px; right: -40px;
+    }
+    .vc-top { display: flex; justify-content: space-between; align-items: center; }
+    .vc-brand { font-weight: 800; font-size: 1.1rem; letter-spacing: 0.02em; }
+    .vc-chip {
+      width: 34px; height: 24px; border-radius: 5px;
+      background: linear-gradient(135deg, #fde68a, #d97706);
+      opacity: 0.9;
+    }
+    .vc-mid { margin: 18px 0 10px; }
+    .vc-num { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 1rem; letter-spacing: 0.12em; opacity: 0.92; }
+    .vc-bottom { display: flex; justify-content: space-between; align-items: flex-end; font-size: 0.78rem; opacity: 0.9; }
+
+    /* Fintech Feed Cards (replaces stacked table) */
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .filters input, .filters select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .filters input { flex: 1; min-width: 220px; }
+    .filters input:focus, .filters select:focus { border-color: var(--cyan); }
+
+    .day-group { margin-bottom: 20px; }
+    .day-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      padding: 0 4px 8px;
+      font-weight: 600;
+    }
+    .tx-grid { display: flex; flex-direction: column; gap: 8px; }
+    .tx-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      transition: all 0.15s ease;
+    }
+    .tx-card:hover {
+      background: var(--surface-2);
+      border-color: rgba(148, 163, 184, 0.25);
+      transform: translateY(-1px);
+    }
+    .tx-left { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .tx-avatar {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.95rem;
+      flex-shrink: 0;
+      background: rgba(34, 211, 238, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.22);
+    }
+    .tx-avatar.cmr { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border-color: rgba(52, 211, 153, 0.28); }
+    .tx-avatar.indigo { background: rgba(129, 140, 248, 0.14); color: var(--indigo); border-color: rgba(129, 140, 248, 0.28); }
+    .tx-avatar.off { background: rgba(251, 113, 133, 0.14); color: var(--rose); border-color: rgba(251, 113, 133, 0.32); }
+    .tx-info { min-width: 0; }
+    .tx-title { font-size: 0.92rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tx-right { text-align: right; flex-shrink: 0; }
+    .tx-amount { font-size: 1rem; font-weight: 700; }
+    .tx-method { font-size: 0.72rem; margin-top: 3px; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+    }
+    .pill.cmr { background: rgba(52, 211, 153, 0.15); color: var(--emerald); }
+    .pill.deb { background: rgba(34, 211, 238, 0.12); color: var(--cyan); }
+    .pill.off { background: rgba(251, 113, 133, 0.14); color: var(--rose); }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h2><span class="brand-dot"></span> Gastos 2026</h2>
+      <span>Edición Midnight · Solo lectura</span>
+    </div>
+
+    <div class="month-switch">
+      <button class="month-btn active" data-month="dic">Dic 2026</button>
+      <button class="month-btn" data-month="nov">Nov 2026</button>
+    </div>
+
+    <div>
+      <div class="nav-label">Vistas</div>
+      <div class="nav-list">
+        <button class="nav-btn active" data-view="cmr">
+          <span class="nav-left">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
+            <span>Tarjeta CMR</span>
+          </span>
+          <span class="nav-tag">S/ 800</span>
+        </button>
+        <button class="nav-btn" data-view="bcp">
+          <span class="nav-left">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="17" cy="14" r="2"/></svg></span>
+            <span>Tarjeta BCP</span>
+          </span>
+          <span class="nav-tag">Débito</span>
+        </button>
+        <button class="nav-btn" data-view="ingresos">
+          <span class="nav-left">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+            <span>Ingresos & Proy.</span>
+          </span>
+          <span class="nav-tag" id="tagIng">Sí/No</span>
+        </button>
+        <button class="nav-btn" data-view="movimientos">
+          <span class="nav-left">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
+            <span>Gastos Diarios</span>
+          </span>
+          <span class="nav-tag" id="tagTx">32</span>
+        </button>
+        <button class="nav-btn" data-view="fijos">
+          <span class="nav-left">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+            <span>Suscripciones</span>
+          </span>
+          <span class="nav-tag">Fijos</span>
+        </button>
+        <button class="nav-btn" data-view="resumen">
+          <span class="nav-left">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
+            <span>Resumen General</span>
+          </span>
+          <span class="nav-tag">KPIs</span>
+        </button>
+        <button class="nav-btn" data-view="categorias">
+          <span class="nav-left">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></span>
+            <span>Categorías</span>
+          </span>
+          <span class="nav-tag" id="tagCats">11</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div id="syncStatus"><strong>Excel intacto:</strong> prototipo local en modo solo lectura.</div>
+      <div style="display:flex;gap:6px;margin-top:9px">
+        <button id="btnSync" class="back-btn" style="flex:1;justify-content:center;padding:7px 10px;font-size:0.76rem">Conectar Sheet</button>
+        <button id="btnResetUrl" class="back-btn" style="display:none;padding:7px 9px;font-size:0.76rem" title="Cambiar URL">⚙️</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main" id="mainArea"></main>
+
+  <script>
+    let summaries = {
+      dic: { saldoInicial: 1895.86, ingresos: 553.50, fijos: 1584.58, prestamos: 50.00, disponible: 395.50 },
+      nov: { saldoInicial: 99.57, ingresos: 3686.58, fijos: 1129.00, prestamos: 0, disponible: 1895.86 }
+    };
+    let decTransactions = [
+      { date: "2026-12-01", place: "iCloud", desc: "iCloud", cat: "Suscripciones", method: "Efectivo/Débito", amount: 12.90 },
+      { date: "2026-12-01", place: "PedidosYa", desc: "Pikis simple", cat: "Hamburguesas", method: "Tarjeta CMR", amount: 15.20 },
+      { date: "2026-12-02", place: "Shalom", desc: "Cobro de envío polos", cat: "Otros", method: "Efectivo/Débito", amount: 12.00 },
+      { date: "2026-12-02", place: "Disney+", desc: "Disney x 2 meses", cat: "Suscripciones", method: "Efectivo/Débito", amount: 18.00 },
+      { date: "2026-12-02", place: "PedidosYa", desc: "Pizza", cat: "Pizza", method: "Tarjeta CMR", amount: 30.40 },
+      { date: "2026-12-02", place: "Plaza Vea", desc: "Aguas de manzana y desodorante", cat: "Compras Plaza Vea", method: "Efectivo/Débito", amount: 25.00 },
+      { date: "2026-12-02", place: "Bembos", desc: "Helados Nancy y Sebas", cat: "Gastos Ocio", method: "Efectivo/Débito", amount: 8.80 },
+      { date: "2026-12-02", place: "Saga Falabella", desc: "Almohada cervical", cat: "Otros", method: "Efectivo/Débito", amount: 85.00 },
+      { date: "2026-12-03", place: "SANNA", desc: "Agua y gaseosa", cat: "Otros", method: "Efectivo/Débito", amount: 5.50 },
+      { date: "2026-12-03", place: "iCloud", desc: "iCloud Yuli", cat: "Suscripciones", method: "Efectivo/Débito", amount: 12.90 },
+      { date: "2026-12-03", place: "SANNA", desc: "Galleta y alfajor", cat: "Otros", method: "Efectivo/Débito", amount: 5.50 },
+      { date: "2026-12-03", place: "Betano", desc: "Kimi Antonelli", cat: "Gastos Ocio", method: "Efectivo/Débito", amount: 20.00 },
+      { date: "2026-12-03", place: "PedidosYa", desc: "Brownie con helado", cat: "Cenas y/o Almuerzos", method: "Tarjeta CMR", amount: 18.40 },
+      { date: "2026-12-04", place: "Starbucks", desc: "Frapuchino", cat: "Starbucks", method: "Efectivo/Débito", amount: 16.50 },
+      { date: "2026-12-04", place: "BCP", desc: "Retiro en efectivo", cat: "Otros", method: "Efectivo/Débito", amount: 20.00 },
+      { date: "2026-12-06", place: "Mass Santa Isabel", desc: "Gaseosas", cat: "Otros", method: "Efectivo/Débito", amount: 8.20 },
+      { date: "2026-12-07", place: "Todo Mass", desc: "Todo Mass", cat: "Minimarket", method: "Efectivo/Débito", amount: 15.00 },
+      { date: "2026-12-07", place: "Plaza Vea", desc: "Mototaxi", cat: "Mototaxi", method: "Efectivo/Débito", amount: 6.00 },
+      { date: "2026-12-07", place: "Plaza Vea", desc: "Papas, hot dog, aguas, etc.", cat: "Compras Plaza Vea", method: "Efectivo/Débito", amount: 53.38 },
+      { date: "2026-12-07", place: "SANNA", desc: "Galletas", cat: "Otros", method: "Efectivo/Débito", amount: 5.50 },
+      { date: "2026-12-07", place: "SANNA", desc: "Galletas y gaseosa", cat: "Otros", method: "Efectivo/Débito", amount: 6.50 },
+      { date: "2026-12-09", place: "InDrive", desc: "Taxi SANNA Centrika", cat: "Taxi", method: "Efectivo/Débito", amount: 8.00 },
+      { date: "2026-12-09", place: "PedidosYa", desc: "Cancha salada", cat: "Gastos Ocio", method: "Tarjeta CMR", amount: 19.30 },
+      { date: "2026-12-10", place: "Mercado Libre", desc: "Cargador Lightning Ugreen", cat: "Otros", method: "Tarjeta CMR", amount: 51.80 },
+      { date: "2026-12-10", place: "InDrive", desc: "Centrika SANNA", cat: "Taxi", method: "Efectivo/Débito", amount: 10.10 },
+      { date: "2026-12-11", place: "Yuli", desc: "Bodoques", cat: "Gastos Ocio", method: "Efectivo/Débito", amount: 10.00 },
+      { date: "2026-12-11", place: "Maxi", desc: "Galletas", cat: "Minimarket", method: "Efectivo/Débito", amount: 12.90 },
+      { date: "2026-12-11", place: "Yuli", desc: "Bodoque", cat: "Gastos Ocio", method: "Efectivo/Débito", amount: 2.50 },
+      { date: "2026-12-12", place: "Plaza Vea", desc: "Agua de manzana", cat: "Compras Plaza Vea", method: "Efectivo/Débito", amount: 2.00 },
+      { date: "2026-12-13", place: "Starbucks", desc: "Caramel Macchiato", cat: "Starbucks", method: "Tarjeta CMR", amount: 13.50 },
+      { date: "2026-12-13", place: "Plaza Vea", desc: "Desodorante", cat: "Otros", method: "Tarjeta CMR", amount: 16.50 },
+      { date: "2026-12-13", place: "Betsson", desc: "Apuesta regatas", cat: "Otros", method: "Efectivo/Débito", amount: 50.00 }
+    ];
+
+    const novCategories = [
+      { cat: "Otros", amount: 210.50 },
+      { cat: "Ropa", amount: 127.61 },
+      { cat: "Compras Plaza Vea / Super", amount: 117.51 },
+      { cat: "Cenas y/o Almuerzos", amount: 116.00 },
+      { cat: "Gastos Ocio", amount: 103.50 },
+      { cat: "Suscripciones", amount: 64.27 },
+      { cat: "Minimarket", amount: 58.30 },
+      { cat: "Mototaxi", amount: 30.00 },
+      { cat: "Taxi", amount: 21.50 },
+      { cat: "Pizza", amount: 18.90 },
+      { cat: "Starbucks", amount: 14.50 },
+      { cat: "Comida UTP", amount: 4.00 }
+    ];
+
+    const subscriptions = [
+      { name: "iCloud+ (Seb)", amount: 12.90, note: "Mensual · Apple" },
+      { name: "iCloud+ (Yuli)", amount: 12.90, note: "Mensual · Unificable con En Familia" },
+      { name: "Disney+", amount: 18.00, note: "Registrado x 2 meses en Dic" },
+      { name: "Gemini Pro", amount: 18.99, note: "Registrado en Noviembre" },
+      { name: "YouTube Premium", amount: 17.90, note: "Registrado en Noviembre" },
+      { name: "Apple Music", amount: 14.48, note: "Registrado en Noviembre" }
+    ];
+
+    let decIncomes = [
+      { desc: "Comisión Ignacio (700) 02/12", amount: 76.00, active: true },
+      { desc: "Comisión Mary (200) 19/12", amount: 23.00, active: false },
+      { desc: "Ingreso de Yuli (solo interés)", amount: 280.00, active: true },
+      { desc: "Apuesta Regatas", amount: 197.50, active: true }
+    ];
+    let decFixed = [
+      { desc: "iCloud (1 de cada mes)", amount: 14.58, active: true },
+      { desc: "Préstamo comprado a Nancy (Yuli 500)", amount: 590.00, active: true },
+      { desc: "Pago Genaro", amount: 980.00, active: true },
+      { desc: "YouTube Premium (CMR) 30/12", amount: 17.90, active: false },
+      { desc: "Gemini Pro (CMR) 30/12", amount: 17.00, active: false },
+      { desc: "Apple Music (22 de mes)", amount: 12.90, active: false }
+    ];
+    let simIncomes = decIncomes.map(x => ({ ...x }));
+    let simFixed = decFixed.map(x => ({ ...x }));
+    let simExtras = [];
+    let lastSaveBanner = "";
+
+    let activeMonth = "dic";
+    let activeView = "cmr";
+    let selectedCategory = null;
+    let chartInstances = [];
+
+    const fmt = (n) => `S/ ${n.toFixed(2)}`;
+    const clearCharts = () => { chartInstances.forEach(c => c.destroy()); chartInstances = []; };
+
+    function formatDayLabel(iso) {
+      const [y, m, d] = iso.split("-");
+      const months = { "12": "dic", "11": "nov" };
+      return `${parseInt(d, 10)} de ${months[m] || m}`;
+    }
+
+    function renderTxCards(list) {
+      if (!list.length) return `<div class="card"><p style="color:var(--muted);text-align:center">No hay movimientos para mostrar.</p></div>`;
+      const groups = {};
+      list.slice().reverse().forEach(t => {
+        if (!groups[t.date]) groups[t.date] = [];
+        groups[t.date].push(t);
+      });
+      return Object.entries(groups).map(([date, items]) => {
+        const daySum = items.reduce((s, x) => s + x.amount, 0);
+        return `
+          <div class="day-group">
+            <div class="day-header">
+              <span>${formatDayLabel(date)}</span>
+              <span>Subtotal: ${fmt(daySum)}</span>
+            </div>
+            <div class="tx-grid">
+              ${items.map(t => `
+                <div class="tx-card">
+                  <div class="tx-left">
+                    <div class="tx-avatar ${t.method === "Tarjeta CMR" ? "cmr" : ""}">${t.place.charAt(0).toUpperCase()}</div>
+                    <div class="tx-info">
+                      <div class="tx-title">${t.place} · <span style="font-weight:400;color:var(--muted)">${t.desc}</span></div>
+                      <div class="tx-sub"><span class="pill">${t.cat}</span></div>
+                    </div>
+                  </div>
+                  <div class="tx-right">
+                    <div class="tx-amount">${fmt(t.amount)}</div>
+                    <div class="tx-method"><span class="pill ${t.method === "Tarjeta CMR" ? "cmr" : "deb"}">${t.method}</span></div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function getDecCatTotals() {
+      const map = {};
+      decTransactions.forEach(t => { map[t.cat] = (map[t.cat] || 0) + t.amount; });
+      return Object.entries(map).map(([cat, amount]) => ({ cat, amount })).sort((a, b) => b.amount - a.amount);
+    }
+
+    function render() {
+      clearCharts();
+      const main = document.getElementById("mainArea");
+      main.className = "main" + (activeView === "cmr" ? " theme-cmr" : activeView === "bcp" ? " theme-bcp" : "");
+      const monthLabel = activeMonth === "dic" ? "Diciembre 2026" : "Noviembre 2026";
+      document.getElementById("tagCats").textContent = activeMonth === "dic" ? getDecCatTotals().length : novCategories.length;
+      document.getElementById("tagTx").textContent = activeMonth === "dic" ? decTransactions.length : "47";
+
+      if (activeView === "resumen") renderResumen(main, monthLabel);
+      else if (activeView === "categorias") {
+        if (selectedCategory) renderCategoryDetail(main, monthLabel, selectedCategory);
+        else renderCategorias(main, monthLabel);
+      }
+      else if (activeView === "cmr") renderCMR(main);
+      else if (activeView === "bcp") renderBCP(main);
+      else if (activeView === "movimientos") renderMovimientos(main);
+      else if (activeView === "ingresos") renderIngresos(main);
+      else if (activeView === "fijos") renderFijos(main);
+    }
+
+    function renderResumen(main, monthLabel) {
+      if (activeMonth === "dic") {
+        const total = decTransactions.reduce((s, t) => s + t.amount, 0);
+        const cmr = decTransactions.filter(t => t.method === "Tarjeta CMR").reduce((s, t) => s + t.amount, 0);
+        const days = Array.from({ length: 13 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`);
+        const dayVals = days.map(d => decTransactions.filter(t => t.date === d).reduce((s, t) => s + t.amount, 0));
+        const maxDay = Math.max(...dayVals);
+        const activeDays = dayVals.filter(v => v > 0).length;
+
+        main.innerHTML = `
+          <div class="page-header">
+            <div><h1>Resumen General · ${monthLabel}</h1><p>Métricas actualizadas al 13 de diciembre</p></div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Gastos Diarios</div><div class="kpi-value">${fmt(total)}</div><div class="kpi-sub">Saldo inicial: ${fmt(summaries.dic.saldoInicial)}</div></div>
+            <div class="kpi-card" id="goBcp" style="--accent:#3b82f6;cursor:pointer" title="Ver detalle en Tarjeta BCP"><div class="kpi-label">Disponible BCP →</div><div class="kpi-value" style="color:#60a5fa">${fmt(summaries.dic.disponible)}</div><div class="kpi-sub">Tras fijos (${fmt(summaries.dic.fijos)}), préstamo y débito</div></div>
+            <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Tarjeta CMR</div><div class="kpi-value">${fmt(cmr)}</div><div class="kpi-sub">${((cmr / total) * 100).toFixed(1)}% del gasto diario</div></div>
+            <div class="kpi-card" style="--accent:var(--indigo)"><div class="kpi-label">Pico Diario</div><div class="kpi-value">${fmt(maxDay)}</div><div class="kpi-sub">Miércoles 02 de diciembre</div></div>
+            <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Transacciones</div><div class="kpi-value">${decTransactions.length}</div><div class="kpi-sub">${activeDays} días con consumo</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Evolución Diaria (1 al 13 de diciembre)</div>
+            <div class="card-sub">Gasto acumulado por cada día</div>
+            <div class="chart-wrap"><canvas id="resumenChart"></canvas></div>
+          </div>
+        `;
+        document.getElementById("goBcp").addEventListener("click", () => {
+          document.querySelector('.nav-btn[data-view="bcp"]').click();
+        });
+        chartInstances.push(new Chart(document.getElementById("resumenChart"), {
+          type: "bar",
+          data: {
+            labels: days.map((_, i) => `${i + 1} dic`),
+            datasets: [{ data: dayVals, backgroundColor: "rgba(34,211,238,0.75)", borderColor: "#22d3ee", borderWidth: 1, borderRadius: 7 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { color: "rgba(148,163,184,0.08)" }, ticks: { color: "#8b9bb4" } },
+              y: { grid: { color: "rgba(148,163,184,0.08)" }, ticks: { color: "#8b9bb4", callback: v => `S/ ${v}` } }
+            }
+          }
+        }));
+      } else {
+        const total = novCategories.reduce((s, c) => s + c.amount, 0);
+        main.innerHTML = `
+          <div class="page-header"><div><h1>Resumen General · ${monthLabel}</h1><p>Mes completo cerrado con 47 operaciones</p></div></div>
+          <div class="kpi-grid">
+            <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Total Gastado</div><div class="kpi-value">${fmt(total)}</div><div class="kpi-sub">47 transacciones</div></div>
+            <div class="kpi-card" id="goBcp" style="--accent:#3b82f6;cursor:pointer" title="Ver Tarjeta BCP"><div class="kpi-label">Disponible BCP →</div><div class="kpi-value" style="color:#60a5fa">S/ 1,895.86</div><div class="kpi-sub">Saldo final cerrado del mes</div></div>
+            <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Promedio Diario</div><div class="kpi-value">${fmt(total / 30)}</div><div class="kpi-sub">Sobre 30 días</div></div>
+            <div class="kpi-card" style="--accent:var(--indigo)"><div class="kpi-label">Categoría Top</div><div class="kpi-value">Otros</div><div class="kpi-sub">S/ 210.50 (23.7%)</div></div>
+            <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Ticket Promedio</div><div class="kpi-value">${fmt(total / 47)}</div><div class="kpi-sub">Por operación</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Comparativa Rápida — Noviembre por Categoría</div>
+            <div class="card-sub">Dónde se concentró el gasto del mes pasado</div>
+            <div class="chart-wrap"><canvas id="resumenChart"></canvas></div>
+          </div>
+        `;
+        document.getElementById("goBcp").addEventListener("click", () => {
+          document.querySelector('.nav-btn[data-view="bcp"]').click();
+        });
+        chartInstances.push(new Chart(document.getElementById("resumenChart"), {
+          type: "bar",
+          data: {
+            labels: novCategories.map(c => c.cat),
+            datasets: [{ data: novCategories.map(c => c.amount), backgroundColor: "rgba(129,140,248,0.78)", borderColor: "#818cf8", borderWidth: 1, borderRadius: 6 }]
+          },
+          options: {
+            indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { color: "rgba(148,163,184,0.08)" }, ticks: { color: "#8b9bb4", callback: v => `S/ ${v}` } },
+              y: { grid: { display: false }, ticks: { color: "#cbd5e1", font: { size: 11 } } }
+            }
+          }
+        }));
+      }
+    }
+
+    function renderCategorias(main, monthLabel) {
+      const cats = activeMonth === "dic" ? getDecCatTotals() : novCategories;
+      const total = cats.reduce((s, c) => s + c.amount, 0);
+      const palette = ["#22d3ee", "#818cf8", "#34d399", "#fbbf24", "#fb7185", "#60a5fa", "#f472b6", "#94a3b8", "#a78bfa", "#2dd4bf", "#f97316", "#eab308"];
+      const countByCat = (catName) => activeMonth === "dic" ? decTransactions.filter(t => t.cat === catName).length : null;
+
+      main.innerHTML = `
+        <div class="page-header">
+          <div><h1>Categorías · ${monthLabel}</h1><p>Toca cualquier tarjeta para ver el detalle exacto de lo que compraste</p></div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Total del Mes</div><div class="kpi-value">${fmt(total)}</div><div class="kpi-sub">${cats.length} categorías activas</div></div>
+          <div class="kpi-card" style="--accent:var(--indigo)"><div class="kpi-label">Categoría #1</div><div class="kpi-value">${cats[0].cat}</div><div class="kpi-sub">${fmt(cats[0].amount)} · ${((cats[0].amount / total) * 100).toFixed(1)}% del total</div></div>
+          <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Categoría #2</div><div class="kpi-value">${cats[1].cat}</div><div class="kpi-sub">${fmt(cats[1].amount)} · ${((cats[1].amount / total) * 100).toFixed(1)}% del total</div></div>
+        </div>
+        <div class="cat-grid">
+          ${cats.map((c, idx) => {
+            const color = palette[idx % palette.length];
+            const pct = ((c.amount / total) * 100).toFixed(1);
+            const cnt = countByCat(c.cat);
+            return `
+              <div class="cat-card" data-cat="${c.cat}">
+                <div class="cat-card-top">
+                  <div class="cat-card-name">
+                    <span class="cat-dot" style="background:${color};box-shadow:0 0 8px ${color}"></span>
+                    <span>${c.cat}</span>
+                  </div>
+                  <span class="cat-arrow">→</span>
+                </div>
+                <div class="cat-card-meta">
+                  <div class="cat-card-amount">${fmt(c.amount)}</div>
+                  <span class="pill">${pct}%${cnt !== null ? ` · ${cnt} ${cnt === 1 ? "compra" : "compras"}` : ""}</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${(c.amount / cats[0].amount) * 100}%;background:${color}"></div></div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      document.querySelectorAll(".cat-card").forEach(el => {
+        el.addEventListener("click", () => {
+          selectedCategory = el.dataset.cat;
+          render();
+        });
+      });
+    }
+
+    function renderCategoryDetail(main, monthLabel, catName) {
+      if (activeMonth !== "dic") {
+        const found = novCategories.find(c => c.cat === catName);
+        main.innerHTML = `
+          <div class="page-header">
+            <div><h1>${catName} · ${monthLabel}</h1><p>Total registrado en el mes: ${fmt(found ? found.amount : 0)}</p></div>
+            <button class="back-btn" id="backCat">← Volver a Categorías</button>
+          </div>
+          <div class="card"><div class="card-title">Detalle de Noviembre</div><div class="card-sub">En este boceto el desglose ítem por ítem está cargado para Diciembre. Al conectarlo en vivo con tu Sheet se verá cada fila de Noviembre aquí mismo.</div></div>
+        `;
+        document.getElementById("backCat").addEventListener("click", () => { selectedCategory = null; render(); });
+        return;
+      }
+
+      const items = decTransactions.filter(t => t.cat === catName);
+      const totalCat = items.reduce((s, t) => s + t.amount, 0);
+      const totalMes = decTransactions.reduce((s, t) => s + t.amount, 0);
+      const maxItem = Math.max(...items.map(t => t.amount));
+
+      main.innerHTML = `
+        <div class="page-header">
+          <div><h1>${catName} · ${monthLabel}</h1><p>Detalle exacto de compras en esta categoría</p></div>
+          <button class="back-btn" id="backCat">← Volver a Categorías</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Total en ${catName}</div><div class="kpi-value">${fmt(totalCat)}</div><div class="kpi-sub">${((totalCat / totalMes) * 100).toFixed(1)}% de todo Diciembre</div></div>
+          <div class="kpi-card" style="--accent:var(--indigo)"><div class="kpi-label">Compras</div><div class="kpi-value">${items.length}</div><div class="kpi-sub">Promedio: ${fmt(totalCat / items.length)}</div></div>
+          <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Gasto más alto</div><div class="kpi-value">${fmt(maxItem)}</div><div class="kpi-sub">Dentro de esta categoría</div></div>
+        </div>
+        ${renderTxCards(items)}
+      `;
+      document.getElementById("backCat").addEventListener("click", () => { selectedCategory = null; render(); });
+    }
+
+    function renderCMR(main) {
+      const cmrTx = decTransactions.filter(t => t.method === "Tarjeta CMR");
+      const cmrExcel = cmrTx.reduce((s, t) => s + t.amount, 0);
+      const limit = 800;
+      const safeCap = 240;
+      const loanCoverage = 139.00;
+      const covPct = Math.min(100, (loanCoverage / cmrExcel) * 100);
+      const covStatus = cmrExcel <= loanCoverage
+        ? `<strong>100% cubierto</strong> (${fmt(loanCoverage - cmrExcel)} a favor)`
+        : `<strong>${covPct.toFixed(1)}% cubierto</strong> (${fmt(cmrExcel - loanCoverage)} de tu bolsillo)`;
+
+      const cmrSubsBase = [
+        { key: "youtube", name: "YouTube Premium", fallback: 17.90, day: "Día 30 · Tarifa estudiante" },
+        { key: "gemini", name: "Gemini Pro", fallback: 17.00, day: "Día 30 · Mensual" },
+        { key: "apple music", name: "Apple Music", fallback: 12.90, day: "Día 22 · Tarifa estudiante" },
+        { key: "icloud", name: "iCloud+", fallback: 12.90, day: "Día 1 · Almacenamiento Apple" }
+      ];
+      const cmrSubs = cmrSubsBase.map(s => {
+        const match = decFixed.find(f => f.desc.toLowerCase().includes(s.key));
+        return {
+          name: s.name,
+          day: s.day,
+          amount: match ? match.amount : s.fallback,
+          active: match ? match.active : false
+        };
+      });
+      const cmrSubsTotal = cmrSubs.reduce((sum, s) => sum + s.amount, 0);
+
+      main.innerHTML = `
+        <div class="page-header">
+          <div><h1>Control Tarjeta CMR</h1><p>Seguimiento visual de tu línea y consumos registrados al 13 de diciembre</p></div>
+        </div>
+        <div class="cmr-panel">
+          <div class="cmr-hero" style="margin-bottom:0">
+            <div class="virtual-card">
+              <div class="vc-top"><span class="vc-brand">CMR Falabella</span><span class="vc-chip"></span></div>
+              <div class="vc-mid"><div class="vc-num">•••• •••• •••• 9731</div></div>
+              <div class="vc-bottom">
+                <div><div style="opacity:0.7;font-size:0.68rem">UTILIZADO (EXCEL)</div><strong style="font-size:1.1rem">${fmt(cmrExcel)}</strong></div>
+                <div style="text-align:right"><div style="opacity:0.7;font-size:0.68rem">CORTE</div><strong>19 / DIC</strong></div>
+              </div>
+            </div>
+            <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between">
+              <div>
+                <div class="card-title">Límite Sano vs. Línea Total</div>
+                <div class="card-sub">Regla del 30%: no pasar de S/ 240.00</div>
+                <div style="margin-top:14px">
+                  <div class="bar-head"><span>Uso sobre línea total S/ 800</span><span><strong>${((cmrExcel / limit) * 100).toFixed(1)}%</strong> (${fmt(limit - cmrExcel)} libres)</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${(cmrExcel / limit) * 100}%; background:linear-gradient(90deg, #10b981, var(--cyan))"></div></div>
+                </div>
+                <div style="margin-top:14px">
+                  <div class="bar-head"><span>Uso sobre tope S/ 240</span><span><strong>${fmt(cmrExcel)}</strong> / S/ 240.00</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (cmrExcel / safeCap) * 100)}%; background:linear-gradient(90deg, var(--emerald), #10b981)"></div></div>
+                </div>
+                <div style="margin-top:14px">
+                  <div class="bar-head"><span>Cobertura proyectada · Ene 2027 (Mari S/ 89 + Ignacio S/ 50)</span><span>${covStatus}</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${covPct}%; background:linear-gradient(90deg, var(--amber), var(--emerald))"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="background:rgba(4,34,26,0.68);border-color:rgba(52,211,153,0.25)">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+            <div>
+              <div class="card-title">Suscripciones afiliadas a CMR</div>
+              <div class="card-sub" style="margin-bottom:0">Cargos mensuales recurrentes para ayudar a cumplir la meta de S/ 100.00</div>
+            </div>
+            <span class="pill cmr" style="font-size:0.78rem;padding:4px 10px">Total mensual: ${fmt(cmrSubsTotal)}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+            ${cmrSubs.map(s => `
+              <div class="tx-card" style="padding:12px 14px">
+                <div class="tx-left">
+                  <div class="tx-avatar cmr" style="width:34px;height:34px;font-size:0.85rem">${s.name.charAt(0)}</div>
+                  <div class="tx-info">
+                    <div class="tx-title" style="font-size:0.88rem">${s.name}</div>
+                    <div class="tx-sub" style="font-size:0.73rem">${s.day}</div>
+                  </div>
+                </div>
+                <div class="tx-right">
+                  <div class="tx-amount" style="font-size:0.94rem">${fmt(s.amount)}</div>
+                  <div class="tx-method"><span class="pill ${s.active ? 'cmr' : 'off'}">${s.active ? 'En ciclo: Sí' : 'Pendiente'}</span></div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <div class="page-header" style="margin-top:12px;margin-bottom:12px">
+          <div><h2 style="font-size:1.05rem">Consumos con CMR</h2><p>${cmrTx.length} compras registradas a 1 cuota</p></div>
+        </div>
+        ${renderTxCards(cmrTx)}
+      `;
+    }
+
+    function renderBCP(main) {
+      const bcpTx = decTransactions.filter(t => t.method === "Efectivo/Débito");
+      const bcpTotal = bcpTx.reduce((s, t) => s + t.amount, 0);
+      const saldoInicial = summaries.dic.saldoInicial;
+      const ingresos = summaries.dic.ingresos;
+      const bolsaTotal = saldoInicial + ingresos;
+      const fijosYPrestamos = summaries.dic.fijos + summaries.dic.prestamos;
+      const disponibleExcel = summaries.dic.disponible;
+
+      main.innerHTML = `
+        <div class="page-header">
+          <div><h1>Cuenta & Tarjeta BCP</h1><p>Flujo de efectivo y débito registrado al 13 de diciembre</p></div>
+        </div>
+        <div class="bcp-panel">
+          <div class="cmr-hero" style="margin-bottom:0">
+            <div class="virtual-card bcp">
+              <div class="vc-top"><span class="vc-brand">BCP <span style="color:#ff7800">●</span> Débito</span><span class="vc-chip"></span></div>
+              <div class="vc-mid"><div class="vc-num">CUENTA SOLES · S/</div></div>
+              <div class="vc-bottom">
+                <div><div style="opacity:0.7;font-size:0.68rem">DISPONIBLE (EXCEL)</div><strong style="font-size:1.1rem">${fmt(disponibleExcel)}</strong></div>
+                <div style="text-align:right"><div style="opacity:0.7;font-size:0.68rem">GASTOS DIARIOS</div><strong>${fmt(bcpTotal)}</strong></div>
+              </div>
+            </div>
+            <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between">
+              <div>
+                <div class="card-title">Resumen de Flujo BCP · Diciembre</div>
+                <div class="card-sub">Saldo inicial ${fmt(saldoInicial)} + Ingresos ${fmt(ingresos)} = ${fmt(bolsaTotal)}</div>
+                <div style="margin-top:14px">
+                  <div class="bar-head"><span>Gastos Fijos + Préstamo Mary</span><span><strong>${fmt(fijosYPrestamos)}</strong> (${((fijosYPrestamos / bolsaTotal) * 100).toFixed(1)}%)</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (fijosYPrestamos / bolsaTotal) * 100)}%; background:linear-gradient(90deg, #ff7800, #fbbf24)"></div></div>
+                </div>
+                <div style="margin-top:14px">
+                  <div class="bar-head"><span>Consumos diarios con Débito/Efectivo</span><span><strong>${fmt(bcpTotal)}</strong> (${((bcpTotal / bolsaTotal) * 100).toFixed(1)}%)</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (bcpTotal / bolsaTotal) * 100)}%; background:linear-gradient(90deg, #3b82f6, var(--cyan))"></div></div>
+                </div>
+                <div style="margin-top:14px">
+                  <div class="bar-head"><span>Saldo disponible restante (según Excel)</span><span><strong>${fmt(disponibleExcel)}</strong> (${((disponibleExcel / bolsaTotal) * 100).toFixed(1)}%)</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (disponibleExcel / bolsaTotal) * 100)}%; background:linear-gradient(90deg, var(--emerald), #60a5fa)"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="page-header" style="margin-top:12px;margin-bottom:12px">
+          <div><h2 style="font-size:1.05rem">Consumos con BCP / Débito</h2><p>${bcpTx.length} operaciones registradas en Diciembre</p></div>
+        </div>
+        ${renderTxCards(bcpTx)}
+      `;
+    }
+
+    function renderMovimientos(main) {
+      if (activeMonth !== "dic") {
+        main.innerHTML = `
+          <div class="page-header"><div><h1>Gastos Diarios · Noviembre 2026</h1><p>En este boceto el detalle fila por fila está cargado para Diciembre.</p></div></div>
+          <div class="card"><div class="card-title">Tip</div><div class="card-sub">Cambia arriba a <strong>Dic 2026</strong> para revisar tus gastos diarios con filtros, o al conectar el Apps Script se cargarán todos los meses automáticamente.</div></div>
+        `;
+        return;
+      }
+      const cats = [...new Set(decTransactions.map(t => t.cat))].sort();
+      const days = [...new Set(decTransactions.map(t => t.date))].sort().reverse();
+      main.innerHTML = `
+        <div class="page-header">
+          <div><h1>Gastos Diarios · Diciembre 2026</h1><p id="txSubtitle">${decTransactions.length} registros agrupados por día</p></div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Total Filtrado</div><div class="kpi-value" id="gdTotal">S/ 0.00</div><div class="kpi-sub">Suma de los resultados visibles</div></div>
+          <div class="kpi-card" style="--accent:var(--indigo)"><div class="kpi-label">Gastos</div><div class="kpi-value" id="gdCount">0</div><div class="kpi-sub">Registros encontrados</div></div>
+          <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Gasto más alto</div><div class="kpi-value" id="gdMax">S/ 0.00</div><div class="kpi-sub">Dentro del filtro actual</div></div>
+        </div>
+        <div class="filters">
+          <input type="text" id="searchInput" placeholder="Buscar lugar o descripción (ej. Plaza Vea, SANNA, Yuli)..." />
+          <select id="dayFilter"><option value="">Todos los días</option>${days.map(d => `<option value="${d}">${formatDayLabel(d)}</option>`).join("")}</select>
+          <select id="catFilter"><option value="">Todas las categorías</option>${cats.map(c => `<option value="${c}">${c}</option>`).join("")}</select>
+          <select id="payFilter"><option value="">Todos los métodos</option><option value="Tarjeta CMR">Tarjeta CMR</option><option value="Efectivo/Débito">Efectivo/Débito</option></select>
+        </div>
+        <div id="txFeed"></div>
+      `;
+      const updateFeed = () => {
+        const q = document.getElementById("searchInput").value.toLowerCase();
+        const day = document.getElementById("dayFilter").value;
+        const cat = document.getElementById("catFilter").value;
+        const pay = document.getElementById("payFilter").value;
+        const filtered = decTransactions.filter(t =>
+          (!q || t.place.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q)) &&
+          (!day || t.date === day) &&
+          (!cat || t.cat === cat) &&
+          (!pay || t.method === pay)
+        );
+        const sub = filtered.reduce((s, t) => s + t.amount, 0);
+        const maxVal = filtered.length ? Math.max(...filtered.map(t => t.amount)) : 0;
+        document.getElementById("txSubtitle").textContent = `${filtered.length} gastos · Subtotal: ${fmt(sub)}`;
+        document.getElementById("gdTotal").textContent = fmt(sub);
+        document.getElementById("gdCount").textContent = filtered.length;
+        document.getElementById("gdMax").textContent = fmt(maxVal);
+        document.getElementById("txFeed").innerHTML = renderTxCards(filtered);
+      };
+      ["searchInput", "dayFilter", "catFilter", "payFilter"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateFeed);
+        document.getElementById(id).addEventListener("change", updateFeed);
+      });
+      updateFeed();
+    }
+
+    function renderIngresos(main) {
+      if (activeMonth !== "dic") {
+        main.innerHTML = `
+          <div class="page-header"><div><h1>Ingresos & Proyección · Noviembre 2026</h1><p>Mes cerrado: total de ingresos ${fmt(summaries.nov.ingresos)} · Gastos fijos ${fmt(summaries.nov.fijos)}</p></div></div>
+          <div class="kpi-grid">
+            <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Ingresos Noviembre</div><div class="kpi-value">${fmt(summaries.nov.ingresos)}</div><div class="kpi-sub">Saldo inicial: ${fmt(summaries.nov.saldoInicial)}</div></div>
+            <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Gastos Fijos</div><div class="kpi-value">${fmt(summaries.nov.fijos)}</div><div class="kpi-sub">Mes cerrado</div></div>
+            <div class="kpi-card" style="--accent:#3b82f6"><div class="kpi-label">Saldo Final</div><div class="kpi-value" style="color:#60a5fa">${fmt(summaries.nov.disponible)}</div><div class="kpi-sub">Pasó a Diciembre</div></div>
+          </div>
+        `;
+        return;
+      }
+
+      const realInc = decIncomes.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+      const realFix = decFixed.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+      const simInc = simIncomes.filter(x => x.active).reduce((s, x) => s + x.amount, 0) + simExtras.filter(x => x.type === "inc").reduce((s, x) => s + x.amount, 0);
+      const simFix = simFixed.filter(x => x.active).reduce((s, x) => s + x.amount, 0) + simExtras.filter(x => x.type === "fix").reduce((s, x) => s + x.amount, 0);
+      const delta = (simInc - realInc) - (simFix - realFix);
+      const proyectado = summaries.dic.disponible + delta;
+      const deltaLabel = delta === 0 ? "Sin cambios vs. Excel" : `${delta > 0 ? "+" : "-"}${fmt(Math.abs(delta))} vs. Excel`;
+
+      main.innerHTML = `
+        <div class="page-header">
+          <div><h1>Ingresos & Proyección · Diciembre 2026</h1><p>Activa o desactiva tus Sí / No para proyectar tu saldo sin modificar el Excel</p></div>
+          <button class="back-btn" id="btnResetSim">↺ Restablecer al Excel</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--accent:#3b82f6"><div class="kpi-label">Disponible Real (Excel)</div><div class="kpi-value">${fmt(summaries.dic.disponible)}</div><div class="kpi-sub">Con lo marcado "Sí" hoy</div></div>
+          <div class="kpi-card" style="--accent:${delta >= 0 ? "var(--emerald)" : "var(--rose)"}"><div class="kpi-label">Disponible Proyectado</div><div class="kpi-value" style="color:${delta >= 0 ? "var(--emerald)" : "var(--rose)"}">${fmt(proyectado)}</div><div class="kpi-sub">${deltaLabel}</div></div>
+          <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Ingresos (Simulados)</div><div class="kpi-value">${fmt(simInc)}</div><div class="kpi-sub">Real Excel: ${fmt(realInc)}</div></div>
+          <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Fijos (Simulados)</div><div class="kpi-value">${fmt(simFix)}</div><div class="kpi-sub">Real Excel: ${fmt(realFix)}</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Simular o Registrar Ingreso</div>
+          <div class="card-sub">Usa <strong>Simular</strong> para probar en pantalla o <strong>Guardar en Excel</strong> para agregarlo como ingreso real en tu Sheet</div>
+          <div class="filters" style="margin-bottom:0">
+            <select id="simType"><option value="inc">+ Ingreso</option><option value="fix">- Gasto</option></select>
+            <input type="text" id="simDesc" placeholder="Ej. Yapeo de 50, comisión, regalo..." />
+            <input type="number" id="simAmt" step="0.01" min="0" placeholder="Monto (S/)" style="max-width:150px" />
+            <button class="back-btn" id="btnAddSim" style="background:rgba(34,211,238,0.16);border-color:rgba(34,211,238,0.4);color:var(--cyan)">Simular</button>
+            <button class="back-btn" id="btnSaveExcel" style="background:rgba(52,211,153,0.16);border-color:rgba(52,211,153,0.45);color:var(--emerald)">Guardar en Excel</button>
+          </div>
+          <div id="saveExcelMsg" style="font-size:0.78rem;margin-top:10px;${lastSaveBanner ? "color:var(--emerald)" : "display:none"}">${lastSaveBanner}</div>
+          ${simExtras.length ? `
+            <div class="tx-grid" style="margin-top:14px">
+              ${simExtras.map((e, i) => `
+                <div class="tx-card">
+                  <div class="tx-left">
+                    <div class="tx-avatar ${e.type === "inc" ? "cmr" : ""}">${e.type === "inc" ? "+" : "-"}</div>
+                    <div class="tx-info"><div class="tx-title">${e.desc}</div><div class="tx-sub"><span class="pill">Simulado en pantalla</span></div></div>
+                  </div>
+                  <div class="tx-right" style="display:flex;align-items:center;gap:10px">
+                    <div class="tx-amount" style="color:${e.type === "inc" ? "var(--emerald)" : "var(--rose)"}">${e.type === "inc" ? "+" : "-"}${fmt(e.amount)}</div>
+                    <button class="back-btn del-sim" data-idx="${i}" style="padding:4px 9px;font-size:0.74rem">✕</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="two-col">
+          <div>
+            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Ingresos (${simIncomes.filter(x => x.active).length}/${simIncomes.length} activos)</h2><p>Toca Sí / No para simular</p></div></div>
+            <div class="tx-grid">
+              ${simIncomes.map((item, idx) => `
+                <div class="tx-card toggle-inc" data-idx="${idx}" style="cursor:pointer;opacity:${item.active ? "1" : "0.78"}">
+                  <div class="tx-left">
+                    <div class="tx-avatar ${item.active ? "cmr" : "off"}">${item.active ? "Sí" : "No"}</div>
+                    <div class="tx-info"><div class="tx-title">${item.desc}</div><div class="tx-sub"><span class="pill ${item.active ? "cmr" : "off"}">${item.active ? "Cuenta: Sí" : "Pendiente: No"}</span></div></div>
+                  </div>
+                  <div class="tx-right" style="display:flex;align-items:center;gap:10px">
+                    <div class="tx-amount">${fmt(item.amount)}</div>
+                    <button class="back-btn del-sheet-item" data-kind="inc" data-idx="${idx}" title="Borrar del Excel" style="padding:4px 9px;font-size:0.74rem;color:var(--rose);border-color:rgba(251,113,133,0.28)">✕</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+          <div>
+            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Gastos Fijos (${simFixed.filter(x => x.active).length}/${simFixed.length} activos)</h2><p>Toca Sí / No para simular</p></div></div>
+            <div class="tx-grid">
+              ${simFixed.map((item, idx) => `
+                <div class="tx-card toggle-fix" data-idx="${idx}" style="cursor:pointer;opacity:${item.active ? "1" : "0.78"}">
+                  <div class="tx-left">
+                    <div class="tx-avatar ${item.active ? "indigo" : "off"}">${item.active ? "Sí" : "No"}</div>
+                    <div class="tx-info"><div class="tx-title">${item.desc}</div><div class="tx-sub"><span class="pill ${item.active ? "deb" : "off"}">${item.active ? "Cuenta: Sí" : "Pendiente: No"}</span></div></div>
+                  </div>
+                  <div class="tx-right" style="display:flex;align-items:center;gap:10px">
+                    <div class="tx-amount">${fmt(item.amount)}</div>
+                    <button class="back-btn del-sheet-item" data-kind="fix" data-idx="${idx}" title="Borrar del Excel" style="padding:4px 9px;font-size:0.74rem;color:var(--rose);border-color:rgba(251,113,133,0.28)">✕</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll(".toggle-inc").forEach(el => el.addEventListener("click", () => {
+        const i = Number(el.dataset.idx);
+        simIncomes[i].active = !simIncomes[i].active;
+        renderIngresos(main);
+      }));
+      document.querySelectorAll(".toggle-fix").forEach(el => el.addEventListener("click", () => {
+        const i = Number(el.dataset.idx);
+        simFixed[i].active = !simFixed[i].active;
+        renderIngresos(main);
+      }));
+      document.getElementById("btnResetSim").addEventListener("click", () => {
+        simIncomes = decIncomes.map(x => ({ ...x }));
+        simFixed = decFixed.map(x => ({ ...x }));
+        simExtras = [];
+        renderIngresos(main);
+      });
+      lastSaveBanner = "";
+      document.getElementById("btnAddSim").addEventListener("click", () => {
+        const type = document.getElementById("simType").value;
+        const desc = document.getElementById("simDesc").value.trim() || (type === "inc" ? "Ingreso simulado" : "Gasto simulado");
+        const amount = parseFloat(document.getElementById("simAmt").value);
+        if (!amount || amount <= 0) return;
+        simExtras.push({ type, desc, amount });
+        renderIngresos(main);
+      });
+      document.getElementById("btnSaveExcel").addEventListener("click", async () => {
+        const msgEl = document.getElementById("saveExcelMsg");
+        const showMsg = (txt, color) => { msgEl.textContent = txt; msgEl.style.color = color; msgEl.style.display = "block"; };
+        const type = document.getElementById("simType").value;
+        if (type === "fix") {
+          showMsg("Guardar en Excel solo registra ingresos reales. Para gastos diarios sigue usando tu formulario de iPhone.", "var(--amber)");
+          return;
+        }
+        const url = localStorage.getItem(STORAGE_KEY);
+        if (!url) {
+          showMsg("Primero conecta tu Google Sheet con el botón 'Conectar Sheet' en la barra lateral.", "var(--amber)");
+          return;
+        }
+        const desc = document.getElementById("simDesc").value.trim() || "Ingreso";
+        const amount = parseFloat(document.getElementById("simAmt").value);
+        if (!amount || amount <= 0) {
+          showMsg("Ingresa un monto válido mayor a 0.", "var(--amber)");
+          return;
+        }
+        const btn = document.getElementById("btnSaveExcel");
+        btn.disabled = true;
+        btn.textContent = "Guardando...";
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            body: JSON.stringify({ action: "addIncome", desc, amount })
+          });
+          const result = await res.json();
+          if (!res.ok || !result.ok) throw new Error(result.error || "Error al guardar");
+          document.getElementById("simDesc").value = "";
+          document.getElementById("simAmt").value = "";
+          lastSaveBanner = `✓ "${desc}" (${fmt(amount)}) guardado en Excel y sincronizado.`;
+          await syncFromSheet(url);
+        } catch (err) {
+          showMsg("No se pudo guardar en Excel. Verifica que actualizaste la nueva versión en Apps Script.", "var(--rose)");
+          btn.disabled = false;
+          btn.textContent = "Guardar en Excel";
+        }
+      });
+      document.querySelectorAll(".del-sim").forEach(el => el.addEventListener("click", () => {
+        simExtras.splice(Number(el.dataset.idx), 1);
+        renderIngresos(main);
+      }));
+      document.querySelectorAll(".del-sheet-item").forEach(el => el.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const kind = el.dataset.kind;
+        const idx = Number(el.dataset.idx);
+        const item = kind === "inc" ? simIncomes[idx] : simFixed[idx];
+        if (!item) return;
+        const url = localStorage.getItem(STORAGE_KEY);
+        const msgEl = document.getElementById("saveExcelMsg");
+        const showMsg = (txt, color) => { msgEl.textContent = txt; msgEl.style.color = color; msgEl.style.display = "block"; };
+        if (!url) {
+          showMsg("Primero conecta tu Google Sheet con el botón 'Conectar Sheet' en la barra lateral.", "var(--amber)");
+          return;
+        }
+        if (!confirm(`¿Borrar "${item.desc}" (${fmt(item.amount)}) de tu Excel?`)) return;
+        el.disabled = true;
+        el.textContent = "...";
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            body: JSON.stringify({ action: "deleteItem", kind, desc: item.desc, amount: item.amount })
+          });
+          const result = await res.json();
+          if (!res.ok || !result.ok) throw new Error(result.error || "Error al borrar");
+          lastSaveBanner = `✓ "${item.desc}" (${fmt(item.amount)}) eliminado del Excel.`;
+          await syncFromSheet(url);
+        } catch (err) {
+          showMsg("No se pudo borrar del Excel. Verifica que actualizaste la nueva versión en Apps Script.", "var(--rose)");
+          el.disabled = false;
+          el.textContent = "✕";
+        }
+      }));
+    }
+
+    function renderFijos(main) {
+      const totalSub = subscriptions.reduce((s, x) => s + x.amount, 0);
+      main.innerHTML = `
+        <div class="page-header">
+          <div><h1>Suscripciones y Fijos</h1><p>Servicios digitales detectados entre Noviembre y Diciembre</p></div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--accent:var(--indigo)"><div class="kpi-label">Referencia Mensual</div><div class="kpi-value">${fmt(totalSub)}</div><div class="kpi-sub">6 servicios detectados</div></div>
+          <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Ahorro Potencial</div><div class="kpi-value">S/ 12.90/mes</div><div class="kpi-sub">Unificando los 2 iCloud con En Familia</div></div>
+        </div>
+        <div class="tx-grid">
+          ${subscriptions.map(s => `
+            <div class="tx-card">
+              <div class="tx-left">
+                <div class="tx-avatar indigo">${s.name.charAt(0)}</div>
+                <div class="tx-info">
+                  <div class="tx-title">${s.name}</div>
+                  <div class="tx-sub">${s.note}</div>
+                </div>
+              </div>
+              <div class="tx-right"><div class="tx-amount">${fmt(s.amount)}</div></div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    document.querySelectorAll(".month-btn").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll(".month-btn").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      activeMonth = b.dataset.month;
+      selectedCategory = null;
+      render();
+    }));
+
+    document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      activeView = b.dataset.view;
+      selectedCategory = null;
+      render();
+    }));
+
+    async function syncFromSheet(url) {
+      const statusEl = document.getElementById("syncStatus");
+      const btn = document.getElementById("btnSync");
+      const resetBtn = document.getElementById("btnResetUrl");
+      if (!url) return;
+      try {
+        btn.textContent = "Sincronizando...";
+        const res = await fetch(url);
+        const data = await res.json();
+        if (Array.isArray(data.transactions)) {
+          const decOnly = data.transactions.filter(t => String(t.date || "").startsWith("2026-12"));
+          if (decOnly.length) decTransactions = decOnly;
+        }
+        if (data.summaries) {
+          if (data.summaries.dic) summaries.dic = { ...summaries.dic, ...data.summaries.dic };
+          if (data.summaries.nov) summaries.nov = { ...summaries.nov, ...data.summaries.nov };
+        }
+        if (Array.isArray(data.incomes) && data.incomes.length) {
+          decIncomes = data.incomes;
+          simIncomes = decIncomes.map(x => ({ ...x }));
+        }
+        if (Array.isArray(data.fixed) && data.fixed.length) {
+          decFixed = data.fixed;
+          simFixed = decFixed.map(x => ({ ...x }));
+        }
+        const hora = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+        statusEl.innerHTML = `<strong style="color:var(--emerald)">En vivo:</strong> sincronizado a las ${hora}`;
+        btn.textContent = "Actualizar datos";
+        resetBtn.style.display = "inline-flex";
+        render();
+      } catch (e) {
+        statusEl.innerHTML = `<strong style="color:var(--amber)">Sin conexión:</strong> usando copia local.`;
+        btn.textContent = "Reintentar";
+      }
+    }
+
+    const STORAGE_KEY = "gastos_apps_script_url";
+    document.getElementById("btnSync").addEventListener("click", () => {
+      let url = localStorage.getItem(STORAGE_KEY);
+      if (!url) {
+        url = prompt("Pega aquí la URL de tu Aplicación Web de Google Apps Script (termina en /exec):");
+        if (!url || !url.trim().startsWith("http")) return;
+        url = url.trim();
+        localStorage.setItem(STORAGE_KEY, url);
+      }
+      syncFromSheet(url);
+    });
+    document.getElementById("btnResetUrl").addEventListener("click", () => {
+      const next = prompt("Pega la nueva URL de Apps Script (o deja vacío para desconectar):", localStorage.getItem(STORAGE_KEY) || "");
+      if (next === null) return;
+      if (!next.trim()) {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      } else {
+        localStorage.setItem(STORAGE_KEY, next.trim());
+        syncFromSheet(next.trim());
+      }
+    });
+
+    const savedUrl = localStorage.getItem(STORAGE_KEY);
+    if (savedUrl) syncFromSheet(savedUrl);
+
+    render();
+  </script>
+</body>
+</html>
