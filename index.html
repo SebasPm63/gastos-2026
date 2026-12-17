@@ -65,7 +65,7 @@
 
     .month-switch {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -76,7 +76,7 @@
       background: transparent;
       border: none;
       color: var(--muted);
-      padding: 8px 10px;
+      padding: 8px 6px;
       border-radius: 9px;
       font-size: 0.82rem;
       font-weight: 600;
@@ -535,8 +535,9 @@
 
     <div class="sidebar-drawer" id="sidebarDrawer">
     <div class="month-switch">
-      <button class="month-btn active" data-month="dic">Dic 2026</button>
-      <button class="month-btn" data-month="nov">Nov 2026</button>
+      <button class="month-btn" data-month="ene">Ene 27</button>
+      <button class="month-btn active" data-month="dic">Dic 26</button>
+      <button class="month-btn" data-month="nov">Nov 26</button>
     </div>
 
     <div>
@@ -608,9 +609,17 @@
 
   <script>
     let summaries = {
+      ene: { saldoInicial: null, ingresos: 0, fijos: 0, prestamos: 0, disponible: 0 },
       dic: { saldoInicial: 1895.86, ingresos: 553.50, fijos: 1584.58, prestamos: 50.00, disponible: 395.50 },
       nov: { saldoInicial: 99.57, ingresos: 3686.58, fijos: 1129.00, prestamos: 0, disponible: 1895.86 }
     };
+    let eneTransactions = [];
+    let eneIncomes = [
+      { desc: "Prestamo Yuli", amount: 1280.00, active: false },
+      { desc: "Interés Mary (39) (10/01) + retorno de 50", amount: 89.00, active: false },
+      { desc: "Comision Ignacio (12/01)", amount: 50.00, active: false }
+    ];
+    let eneFixed = [];
     let decTransactions = [
       { date: "2026-12-01", place: "iCloud", desc: "iCloud", cat: "Suscripciones", method: "Efectivo/Débito", amount: 12.90 },
       { date: "2026-12-01", place: "PedidosYa", desc: "Pikis simple", cat: "Hamburguesas", method: "Tarjeta CMR", amount: 15.20 },
@@ -700,9 +709,15 @@
 
     function formatDayLabel(iso) {
       const [y, m, d] = iso.split("-");
-      const months = { "12": "dic", "11": "nov" };
+      const months = { "01": "ene", "12": "dic", "11": "nov" };
       return `${parseInt(d, 10)} de ${months[m] || m}`;
     }
+
+    function getActiveTx() { return activeMonth === "ene" ? eneTransactions : decTransactions; }
+    function getActiveIncomes() { return activeMonth === "ene" ? eneIncomes : decIncomes; }
+    function getActiveFixed() { return activeMonth === "ene" ? eneFixed : decFixed; }
+    function getActiveMonthName() { return activeMonth === "ene" ? "Enero" : activeMonth === "dic" ? "Diciembre" : "Noviembre"; }
+    function getActiveMonthLabel() { return activeMonth === "ene" ? "Enero 2027" : activeMonth === "dic" ? "Diciembre 2026" : "Noviembre 2026"; }
 
     function getLiveDisponibleDic() {
       const bcpTotal = decTransactions
@@ -711,6 +726,29 @@
       const realInc = decIncomes.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
       const realFix = decFixed.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
       return summaries.dic.saldoInicial + realInc - realFix - summaries.dic.prestamos - bcpTotal;
+    }
+
+    function getLiveDisponible(month = activeMonth) {
+      if (month === "nov") return summaries.nov.disponible;
+      if (month === "dic") return getLiveDisponibleDic();
+      const saldoIni = (summaries.ene.saldoInicial !== null && summaries.ene.saldoInicial !== undefined)
+        ? summaries.ene.saldoInicial
+        : getLiveDisponibleDic();
+      const bcpTotal = eneTransactions
+        .filter(t => t.method === "Efectivo/Débito")
+        .reduce((s, t) => s + t.amount, 0);
+      const realInc = eneIncomes.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+      const realFix = eneFixed.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+      return saldoIni + realInc - realFix - (summaries.ene.prestamos || 0) - bcpTotal;
+    }
+
+    function getActiveSaldoInicial() {
+      if (activeMonth === "ene") {
+        return (summaries.ene.saldoInicial !== null && summaries.ene.saldoInicial !== undefined)
+          ? summaries.ene.saldoInicial
+          : getLiveDisponibleDic();
+      }
+      return activeMonth === "dic" ? summaries.dic.saldoInicial : summaries.nov.saldoInicial;
     }
 
     function renderTxCards(list) {
@@ -755,7 +793,7 @@
 
     function getDecCatTotals() {
       const map = {};
-      decTransactions.forEach(t => { map[t.cat] = (map[t.cat] || 0) + t.amount; });
+      getActiveTx().forEach(t => { map[t.cat] = (map[t.cat] || 0) + t.amount; });
       return Object.entries(map).map(([cat, amount]) => ({ cat, amount })).sort((a, b) => b.amount - a.amount);
     }
 
@@ -763,9 +801,9 @@
       clearCharts();
       const main = document.getElementById("mainArea");
       main.className = "main" + (activeView === "cmr" ? " theme-cmr" : activeView === "bcp" ? " theme-bcp" : "");
-      const monthLabel = activeMonth === "dic" ? "Diciembre 2026" : "Noviembre 2026";
-      document.getElementById("tagCats").textContent = activeMonth === "dic" ? getDecCatTotals().length : novCategories.length;
-      document.getElementById("tagTx").textContent = activeMonth === "dic" ? decTransactions.length : "47";
+      const monthLabel = getActiveMonthLabel();
+      document.getElementById("tagCats").textContent = activeMonth === "nov" ? novCategories.length : getDecCatTotals().length;
+      document.getElementById("tagTx").textContent = activeMonth === "nov" ? "47" : getActiveTx().length;
 
       if (activeView === "resumen") renderResumen(main, monthLabel);
       else if (activeView === "categorias") {
@@ -780,27 +818,29 @@
     }
 
     function renderResumen(main, monthLabel) {
-      if (activeMonth === "dic") {
-        const total = decTransactions.reduce((s, t) => s + t.amount, 0);
-        const cmr = decTransactions.filter(t => t.method === "Tarjeta CMR").reduce((s, t) => s + t.amount, 0);
-        const days = Array.from({ length: 13 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`);
-        const dayVals = days.map(d => decTransactions.filter(t => t.date === d).reduce((s, t) => s + t.amount, 0));
-        const maxDay = Math.max(...dayVals);
+      if (activeMonth !== "nov") {
+        const tx = getActiveTx();
+        const fixSum = getActiveFixed().filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+        const total = tx.reduce((s, t) => s + t.amount, 0);
+        const cmr = tx.filter(t => t.method === "Tarjeta CMR").reduce((s, t) => s + t.amount, 0);
+        const days = [...new Set(tx.map(t => t.date))].sort();
+        const dayVals = days.map(d => tx.filter(t => t.date === d).reduce((s, t) => s + t.amount, 0));
+        const maxDay = dayVals.length ? Math.max(...dayVals) : 0;
         const activeDays = dayVals.filter(v => v > 0).length;
 
         main.innerHTML = `
           <div class="page-header">
-            <div><h1>Resumen General · ${monthLabel}</h1><p>Métricas actualizadas al 13 de diciembre</p></div>
+            <div><h1>Resumen General · ${monthLabel}</h1><p>${tx.length ? `Actualizado con ${tx.length} operaciones` : `Listo para registrar tus gastos de ${monthLabel}`}</p></div>
           </div>
           <div class="kpi-grid">
-            <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Gastos Diarios</div><div class="kpi-value">${fmt(total)}</div><div class="kpi-sub">Saldo inicial: ${fmt(summaries.dic.saldoInicial)}</div></div>
-            <div class="kpi-card" id="goBcp" style="--accent:#3b82f6;cursor:pointer" title="Ver detalle en Tarjeta BCP"><div class="kpi-label">Disponible BCP →</div><div class="kpi-value" style="color:#60a5fa">${fmt(getLiveDisponibleDic())}</div><div class="kpi-sub">Tras fijos (${fmt(summaries.dic.fijos)}), préstamo y débito</div></div>
-            <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Tarjeta CMR</div><div class="kpi-value">${fmt(cmr)}</div><div class="kpi-sub">${((cmr / total) * 100).toFixed(1)}% del gasto diario</div></div>
-            <div class="kpi-card" style="--accent:var(--indigo)"><div class="kpi-label">Pico Diario</div><div class="kpi-value">${fmt(maxDay)}</div><div class="kpi-sub">Miércoles 02 de diciembre</div></div>
-            <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Transacciones</div><div class="kpi-value">${decTransactions.length}</div><div class="kpi-sub">${activeDays} días con consumo</div></div>
+            <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Gastos Diarios</div><div class="kpi-value">${fmt(total)}</div><div class="kpi-sub">Saldo inicial: ${fmt(getActiveSaldoInicial())}</div></div>
+            <div class="kpi-card" id="goBcp" style="--accent:#3b82f6;cursor:pointer" title="Ver detalle en Tarjeta BCP"><div class="kpi-label">Disponible BCP →</div><div class="kpi-value" style="color:#60a5fa">${fmt(getLiveDisponible())}</div><div class="kpi-sub">Tras fijos (${fmt(fixSum)}), préstamo y débito</div></div>
+            <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Tarjeta CMR</div><div class="kpi-value">${fmt(cmr)}</div><div class="kpi-sub">${total ? ((cmr / total) * 100).toFixed(1) : "0.0"}% del gasto diario</div></div>
+            <div class="kpi-card" style="--accent:var(--indigo)"><div class="kpi-label">Pico Diario</div><div class="kpi-value">${fmt(maxDay)}</div><div class="kpi-sub">${activeDays ? "Día de mayor consumo" : "Sin gastos aún"}</div></div>
+            <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Transacciones</div><div class="kpi-value">${tx.length}</div><div class="kpi-sub">${activeDays} días con consumo</div></div>
           </div>
           <div class="card">
-            <div class="card-title">Evolución Diaria (1 al 13 de diciembre)</div>
+            <div class="card-title">Evolución Diaria · ${monthLabel}</div>
             <div class="card-sub">Gasto acumulado por cada día</div>
             <div class="chart-wrap"><canvas id="resumenChart"></canvas></div>
           </div>
@@ -811,7 +851,7 @@
         chartInstances.push(new Chart(document.getElementById("resumenChart"), {
           type: "bar",
           data: {
-            labels: days.map((_, i) => `${i + 1} dic`),
+            labels: days.map(d => formatDayLabel(d)),
             datasets: [{ data: dayVals, backgroundColor: "rgba(34,211,238,0.75)", borderColor: "#22d3ee", borderWidth: 1, borderRadius: 7 }]
           },
           options: {
@@ -860,10 +900,17 @@
     }
 
     function renderCategorias(main, monthLabel) {
-      const cats = activeMonth === "dic" ? getDecCatTotals() : novCategories;
+      const cats = activeMonth === "nov" ? novCategories : getDecCatTotals();
+      if (!cats.length) {
+        main.innerHTML = `
+          <div class="page-header"><div><h1>Categorías · ${monthLabel}</h1><p>Todavía no hay gastos registrados en ${monthLabel}</p></div></div>
+          <div class="card"><p style="color:var(--muted);text-align:center">Apenas registres tu primer gasto en ${monthLabel} aparecerán tus categorías aquí.</p></div>
+        `;
+        return;
+      }
       const total = cats.reduce((s, c) => s + c.amount, 0);
       const palette = ["#22d3ee", "#818cf8", "#34d399", "#fbbf24", "#fb7185", "#60a5fa", "#f472b6", "#94a3b8", "#a78bfa", "#2dd4bf", "#f97316", "#eab308"];
-      const countByCat = (catName) => activeMonth === "dic" ? decTransactions.filter(t => t.cat === catName).length : null;
+      const countByCat = (catName) => activeMonth === "nov" ? null : getActiveTx().filter(t => t.cat === catName).length;
 
       main.innerHTML = `
         <div class="page-header">
@@ -872,7 +919,7 @@
         <div class="kpi-grid">
           <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Total del Mes</div><div class="kpi-value">${fmt(total)}</div><div class="kpi-sub">${cats.length} categorías activas</div></div>
           <div class="kpi-card" style="--accent:var(--indigo)"><div class="kpi-label">Categoría #1</div><div class="kpi-value">${cats[0].cat}</div><div class="kpi-sub">${fmt(cats[0].amount)} · ${((cats[0].amount / total) * 100).toFixed(1)}% del total</div></div>
-          <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Categoría #2</div><div class="kpi-value">${cats[1].cat}</div><div class="kpi-sub">${fmt(cats[1].amount)} · ${((cats[1].amount / total) * 100).toFixed(1)}% del total</div></div>
+          ${cats[1] ? `<div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Categoría #2</div><div class="kpi-value">${cats[1].cat}</div><div class="kpi-sub">${fmt(cats[1].amount)} · ${((cats[1].amount / total) * 100).toFixed(1)}% del total</div></div>` : ""}
         </div>
         <div class="cat-grid">
           ${cats.map((c, idx) => {
@@ -908,7 +955,7 @@
     }
 
     function renderCategoryDetail(main, monthLabel, catName) {
-      if (activeMonth !== "dic") {
+      if (activeMonth === "nov") {
         const found = novCategories.find(c => c.cat === catName);
         main.innerHTML = `
           <div class="page-header">
@@ -921,9 +968,10 @@
         return;
       }
 
-      const items = decTransactions.filter(t => t.cat === catName);
+      const activeTx = getActiveTx();
+      const items = activeTx.filter(t => t.cat === catName);
       const totalCat = items.reduce((s, t) => s + t.amount, 0);
-      const totalMes = decTransactions.reduce((s, t) => s + t.amount, 0);
+      const totalMes = activeTx.reduce((s, t) => s + t.amount, 0);
       const maxItem = Math.max(...items.map(t => t.amount));
 
       main.innerHTML = `
@@ -942,12 +990,13 @@
     }
 
     function renderCMR(main) {
-      const cmrTx = decTransactions.filter(t => t.method === "Tarjeta CMR");
+      const activeTx = activeMonth === "nov" ? decTransactions : getActiveTx();
+      const cmrTx = activeTx.filter(t => t.method === "Tarjeta CMR");
       const cmrExcel = cmrTx.reduce((s, t) => s + t.amount, 0);
       const limit = 800;
       const safeCap = 240;
       const loanCoverage = 139.00;
-      const covPct = Math.min(100, (loanCoverage / cmrExcel) * 100);
+      const covPct = cmrExcel > 0 ? Math.min(100, (loanCoverage / cmrExcel) * 100) : 100;
       const covStatus = cmrExcel <= loanCoverage
         ? `<strong>100% cubierto</strong> (${fmt(loanCoverage - cmrExcel)} a favor)`
         : `<strong>${covPct.toFixed(1)}% cubierto</strong> (${fmt(cmrExcel - loanCoverage)} de tu bolsillo)`;
@@ -959,7 +1008,7 @@
         { key: "icloud", name: "iCloud+", fallback: 12.90, day: "Día 1 · Almacenamiento Apple" }
       ];
       const cmrSubs = cmrSubsBase.map(s => {
-        const match = decFixed.find(f => f.desc.toLowerCase().includes(s.key));
+        const match = (activeMonth === "nov" ? decFixed : getActiveFixed()).find(f => f.desc.toLowerCase().includes(s.key));
         return {
           name: s.name,
           day: s.day,
@@ -1037,17 +1086,24 @@
     }
 
     function renderBCP(main) {
-      const bcpTx = decTransactions.filter(t => t.method === "Efectivo/Débito");
+      const mName = activeMonth === "nov" ? "Diciembre" : getActiveMonthName();
+      const activeTx = activeMonth === "nov" ? decTransactions : getActiveTx();
+      const activeInc = activeMonth === "nov" ? decIncomes : getActiveIncomes();
+      const activeFix = activeMonth === "nov" ? decFixed : getActiveFixed();
+      const bcpTx = activeTx.filter(t => t.method === "Efectivo/Débito");
       const bcpTotal = bcpTx.reduce((s, t) => s + t.amount, 0);
-      const saldoInicial = summaries.dic.saldoInicial;
-      const ingresos = summaries.dic.ingresos;
+      const saldoInicial = activeMonth === "nov" ? summaries.dic.saldoInicial : getActiveSaldoInicial();
+      const ingresos = activeInc.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
       const bolsaTotal = saldoInicial + ingresos;
-      const fijosYPrestamos = summaries.dic.fijos + summaries.dic.prestamos;
-      const disponibleExcel = getLiveDisponibleDic();
+      const prest = activeMonth === "ene" ? (summaries.ene.prestamos || 0) : summaries.dic.prestamos;
+      const fijosYPrestamos = activeFix.filter(x => x.active).reduce((s, x) => s + x.amount, 0) + prest;
+      const disponibleReal = activeMonth === "nov" ? getLiveDisponibleDic() : getLiveDisponible();
+      const pct = (v) => bolsaTotal > 0 ? ((v / bolsaTotal) * 100).toFixed(1) : "0.0";
+      const width = (v) => bolsaTotal > 0 ? Math.min(100, Math.max(0, (v / bolsaTotal) * 100)) : 0;
 
       main.innerHTML = `
         <div class="page-header">
-          <div><h1>Cuenta & Tarjeta BCP</h1><p>Flujo de efectivo y débito registrado al 13 de diciembre</p></div>
+          <div><h1>Cuenta & Tarjeta BCP</h1><p>Flujo real de efectivo y débito · ${activeMonth === "nov" ? "Diciembre 2026" : getActiveMonthLabel()}</p></div>
         </div>
         <div class="bcp-panel">
           <div class="cmr-hero" style="margin-bottom:0">
@@ -1055,53 +1111,54 @@
               <div class="vc-top"><span class="vc-brand">BCP <span style="color:#ff7800">●</span> Débito</span><span class="vc-chip"></span></div>
               <div class="vc-mid"><div class="vc-num">CUENTA SOLES · S/</div></div>
               <div class="vc-bottom">
-                <div><div style="opacity:0.7;font-size:0.68rem">DISPONIBLE REAL</div><strong style="font-size:1.1rem">${fmt(disponibleExcel)}</strong></div>
+                <div><div style="opacity:0.7;font-size:0.68rem">DISPONIBLE REAL</div><strong style="font-size:1.1rem">${fmt(disponibleReal)}</strong></div>
                 <div style="text-align:right"><div style="opacity:0.7;font-size:0.68rem">GASTOS DIARIOS</div><strong>${fmt(bcpTotal)}</strong></div>
               </div>
             </div>
             <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between">
               <div>
-                <div class="card-title">Resumen de Flujo BCP · Diciembre</div>
+                <div class="card-title">Resumen de Flujo BCP · ${mName}</div>
                 <div class="card-sub">Saldo inicial ${fmt(saldoInicial)} + Ingresos ${fmt(ingresos)} = ${fmt(bolsaTotal)}</div>
                 <div style="margin-top:14px">
-                  <div class="bar-head"><span>Gastos Fijos + Préstamo Mary</span><span><strong>${fmt(fijosYPrestamos)}</strong> (${((fijosYPrestamos / bolsaTotal) * 100).toFixed(1)}%)</span></div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (fijosYPrestamos / bolsaTotal) * 100)}%; background:linear-gradient(90deg, #ff7800, #fbbf24)"></div></div>
+                  <div class="bar-head"><span>Gastos Fijos + Préstamos</span><span><strong>${fmt(fijosYPrestamos)}</strong> (${pct(fijosYPrestamos)}%)</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${width(fijosYPrestamos)}%; background:linear-gradient(90deg, #ff7800, #fbbf24)"></div></div>
                 </div>
                 <div style="margin-top:14px">
-                  <div class="bar-head"><span>Consumos diarios con Débito/Efectivo</span><span><strong>${fmt(bcpTotal)}</strong> (${((bcpTotal / bolsaTotal) * 100).toFixed(1)}%)</span></div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (bcpTotal / bolsaTotal) * 100)}%; background:linear-gradient(90deg, #3b82f6, var(--cyan))"></div></div>
+                  <div class="bar-head"><span>Consumos diarios con Débito/Efectivo</span><span><strong>${fmt(bcpTotal)}</strong> (${pct(bcpTotal)}%)</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${width(bcpTotal)}%; background:linear-gradient(90deg, #3b82f6, var(--cyan))"></div></div>
                 </div>
                 <div style="margin-top:14px">
-                  <div class="bar-head"><span>Disponible real restante</span><span><strong>${fmt(disponibleExcel)}</strong> (${((disponibleExcel / bolsaTotal) * 100).toFixed(1)}%)</span></div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (disponibleExcel / bolsaTotal) * 100)}%; background:linear-gradient(90deg, var(--emerald), #60a5fa)"></div></div>
+                  <div class="bar-head"><span>Disponible real restante</span><span><strong>${fmt(disponibleReal)}</strong> (${pct(disponibleReal)}%)</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${width(disponibleReal)}%; background:linear-gradient(90deg, var(--emerald), #60a5fa)"></div></div>
                 </div>
               </div>
             </div>
           </div>
         </div>
         <div class="page-header" style="margin-top:12px;margin-bottom:12px">
-          <div><h2 style="font-size:1.05rem">Consumos con BCP / Débito</h2><p>${bcpTx.length} operaciones registradas en Diciembre</p></div>
+          <div><h2 style="font-size:1.05rem">Consumos con BCP / Débito</h2><p>${bcpTx.length} operaciones registradas en ${mName}</p></div>
         </div>
         ${renderTxCards(bcpTx)}
       `;
     }
 
     function renderMovimientos(main) {
-      if (activeMonth !== "dic") {
+      if (activeMonth === "nov") {
         main.innerHTML = `
-          <div class="page-header"><div><h1>Gastos Diarios · Noviembre 2026</h1><p>En este boceto el detalle fila por fila está cargado para Diciembre.</p></div></div>
-          <div class="card"><div class="card-title">Tip</div><div class="card-sub">Cambia arriba a <strong>Dic 2026</strong> para revisar tus gastos diarios con filtros, o al conectar el Apps Script se cargarán todos los meses automáticamente.</div></div>
+          <div class="page-header"><div><h1>Gastos Diarios · Noviembre 2026</h1><p>En este boceto el detalle fila por fila está cargado para Diciembre y Enero.</p></div></div>
+          <div class="card"><div class="card-title">Tip</div><div class="card-sub">Cambia arriba a <strong>Dic 26</strong> o <strong>Ene 27</strong> para revisar y registrar tus gastos diarios.</div></div>
         `;
         return;
       }
+      const activeTx = getActiveTx();
       const baseCats = ["Otros", "Compras Plaza Vea", "Gastos Ocio", "Cenas y/o Almuerzos", "Minimarket", "Suscripciones", "Starbucks", "Taxi", "Mototaxi", "Pizza", "Hamburguesas", "Ropa", "Comida UTP"];
-      const allCats = [...new Set([...baseCats, ...decTransactions.map(t => t.cat)])].sort();
-      const cats = [...new Set(decTransactions.map(t => t.cat))].sort();
-      const days = [...new Set(decTransactions.map(t => t.date))].sort().reverse();
+      const allCats = [...new Set([...baseCats, ...activeTx.map(t => t.cat)])].sort();
+      const cats = [...new Set(activeTx.map(t => t.cat))].sort();
+      const days = [...new Set(activeTx.map(t => t.date))].sort().reverse();
       const todayIso = new Date().toLocaleDateString("en-CA");
       main.innerHTML = `
         <div class="page-header">
-          <div><h1>Gastos Diarios · Diciembre 2026</h1><p id="txSubtitle">${decTransactions.length} registros agrupados por día</p></div>
+          <div><h1>Gastos Diarios · ${getActiveMonthLabel()}</h1><p id="txSubtitle">${activeTx.length} registros agrupados por día</p></div>
         </div>
         <div class="card">
           <div class="card-title">+ Registrar Gasto Diario</div>
@@ -1176,7 +1233,7 @@
         const day = document.getElementById("dayFilter").value;
         const cat = document.getElementById("catFilter").value;
         const pay = document.getElementById("payFilter").value;
-        const filtered = decTransactions.filter(t =>
+        const filtered = getActiveTx().filter(t =>
           (!q || t.place.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q)) &&
           (!day || t.date === day) &&
           (!cat || t.cat === cat) &&
@@ -1198,7 +1255,7 @@
     }
 
     function renderIngresos(main) {
-      if (activeMonth !== "dic") {
+      if (activeMonth === "nov") {
         main.innerHTML = `
           <div class="page-header"><div><h1>Ingresos & Gastos Fijos · Noviembre 2026</h1><p>Mes cerrado: ingresos ${fmt(summaries.nov.ingresos)} · Gastos fijos ${fmt(summaries.nov.fijos)}</p></div></div>
           <div class="kpi-grid">
@@ -1210,18 +1267,20 @@
         return;
       }
 
-      const realInc = decIncomes.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
-      const realFix = decFixed.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
-      const disponibleLive = getLiveDisponibleDic();
+      const activeInc = getActiveIncomes();
+      const activeFix = getActiveFixed();
+      const realInc = activeInc.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+      const realFix = activeFix.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+      const disponibleLive = getLiveDisponible();
 
       main.innerHTML = `
         <div class="page-header">
-          <div><h1>Ingresos & Gastos Fijos · Diciembre 2026</h1><p>Toca Sí / No para activar o desactivar cada monto en tu cuenta real</p></div>
+          <div><h1>Ingresos & Gastos Fijos · ${getActiveMonthLabel()}</h1><p>Toca Sí / No para activar o desactivar cada monto en tu cuenta real</p></div>
         </div>
         <div class="kpi-grid">
           <div class="kpi-card" style="--accent:#3b82f6"><div class="kpi-label">Disponible Real</div><div class="kpi-value" style="color:#60a5fa">${fmt(disponibleLive)}</div><div class="kpi-sub">Saldo real tras ingresos, fijos, préstamo y débito</div></div>
-          <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Ingresos Activos</div><div class="kpi-value">${fmt(realInc)}</div><div class="kpi-sub">${decIncomes.filter(x => x.active).length}/${decIncomes.length} marcados en Sí</div></div>
-          <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Fijos Activos</div><div class="kpi-value">${fmt(realFix)}</div><div class="kpi-sub">${decFixed.filter(x => x.active).length}/${decFixed.length} marcados en Sí</div></div>
+          <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Ingresos Activos</div><div class="kpi-value">${fmt(realInc)}</div><div class="kpi-sub">${activeInc.filter(x => x.active).length}/${activeInc.length} marcados en Sí</div></div>
+          <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Fijos Activos</div><div class="kpi-value">${fmt(realFix)}</div><div class="kpi-sub">${activeFix.filter(x => x.active).length}/${activeFix.length} marcados en Sí</div></div>
         </div>
 
         <div class="card">
@@ -1237,9 +1296,9 @@
 
         <div class="two-col">
           <div>
-            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Ingresos (${decIncomes.filter(x => x.active).length}/${decIncomes.length} activos)</h2><p>Toca Sí / No para aplicar al real</p></div></div>
+            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Ingresos (${activeInc.filter(x => x.active).length}/${activeInc.length} activos)</h2><p>Toca Sí / No para aplicar al real</p></div></div>
             <div class="tx-grid">
-              ${decIncomes.map((item, idx) => `
+              ${activeInc.map((item, idx) => `
                 <div class="tx-card toggle-inc" data-idx="${idx}" style="cursor:pointer;opacity:${item.active ? "1" : "0.78"}">
                   <div class="tx-left">
                     <div class="tx-avatar ${item.active ? "cmr" : "off"}">${item.active ? "Sí" : "No"}</div>
@@ -1254,9 +1313,9 @@
             </div>
           </div>
           <div>
-            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Gastos Fijos (${decFixed.filter(x => x.active).length}/${decFixed.length} activos)</h2><p>Toca Sí / No para aplicar al real</p></div></div>
+            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Gastos Fijos (${activeFix.filter(x => x.active).length}/${activeFix.length} activos)</h2><p>Toca Sí / No para aplicar al real</p></div></div>
             <div class="tx-grid">
-              ${decFixed.map((item, idx) => `
+              ${activeFix.length ? activeFix.map((item, idx) => `
                 <div class="tx-card toggle-fix" data-idx="${idx}" style="cursor:pointer;opacity:${item.active ? "1" : "0.78"}">
                   <div class="tx-left">
                     <div class="tx-avatar ${item.active ? "indigo" : "off"}">${item.active ? "Sí" : "No"}</div>
@@ -1267,14 +1326,14 @@
                     <button class="back-btn del-sheet-item" data-kind="fix" data-idx="${idx}" title="Borrar" style="padding:4px 9px;font-size:0.74rem;color:var(--rose);border-color:rgba(251,113,133,0.28)">✕</button>
                   </div>
                 </div>
-              `).join("")}
+              `).join("") : `<div class="card"><p style="color:var(--muted);text-align:center;font-size:0.86rem">Sin gastos fijos registrados aún en ${getActiveMonthLabel()}.</p></div>`}
             </div>
           </div>
         </div>
       `;
 
       const toggleSheetItem = async (kind, idx, cardEl) => {
-        const list = kind === "inc" ? decIncomes : decFixed;
+        const list = kind === "inc" ? getActiveIncomes() : getActiveFixed();
         const item = list[idx];
         if (!item) return;
         const msgEl = document.getElementById("saveExcelMsg");
@@ -1296,6 +1355,7 @@
             method: "POST",
             body: JSON.stringify({
               action: "toggleItem",
+              month: activeMonth,
               kind,
               desc: item.desc,
               amount: item.amount,
@@ -1341,7 +1401,7 @@
         try {
           const res = await fetch(url, {
             method: "POST",
-            body: JSON.stringify({ action: "addIncome", desc, amount })
+            body: JSON.stringify({ action: "addIncome", month: activeMonth, desc, amount })
           });
           const result = await res.json();
           if (!res.ok || !result.ok) throw new Error(result.error || "Error al guardar");
@@ -1359,7 +1419,8 @@
         e.stopPropagation();
         const kind = el.dataset.kind;
         const idx = Number(el.dataset.idx);
-        const item = kind === "inc" ? decIncomes[idx] : decFixed[idx];
+        const list = kind === "inc" ? getActiveIncomes() : getActiveFixed();
+        const item = list[idx];
         if (!item) return;
         const url = localStorage.getItem(STORAGE_KEY);
         const msgEl = document.getElementById("saveExcelMsg");
@@ -1374,7 +1435,7 @@
         try {
           const res = await fetch(url, {
             method: "POST",
-            body: JSON.stringify({ action: "deleteItem", kind, desc: item.desc, amount: item.amount })
+            body: JSON.stringify({ action: "deleteItem", month: activeMonth, kind, desc: item.desc, amount: item.amount })
           });
           const result = await res.json();
           if (!res.ok || !result.ok) throw new Error(result.error || "Error al borrar");
@@ -1458,10 +1519,12 @@
         if (Array.isArray(data.transactions)) {
           const decOnly = data.transactions.filter(t => String(t.date || "").startsWith("2026-12"));
           if (decOnly.length) decTransactions = decOnly;
+          eneTransactions = data.transactions.filter(t => String(t.date || "").startsWith("2027-01"));
         }
         if (data.summaries) {
           if (data.summaries.dic) summaries.dic = { ...summaries.dic, ...data.summaries.dic };
           if (data.summaries.nov) summaries.nov = { ...summaries.nov, ...data.summaries.nov };
+          if (data.summaries.ene) summaries.ene = { ...summaries.ene, ...data.summaries.ene };
         }
         if (Array.isArray(data.incomes) && data.incomes.length) {
           decIncomes = data.incomes;
@@ -1471,6 +1534,8 @@
           decFixed = data.fixed;
           simFixed = decFixed.map(x => ({ ...x }));
         }
+        if (Array.isArray(data.eneIncomes)) eneIncomes = data.eneIncomes;
+        if (Array.isArray(data.eneFixed)) eneFixed = data.eneFixed;
         const hora = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
         statusEl.innerHTML = `<strong style="color:var(--emerald)">En vivo:</strong> sincronizado a las ${hora}`;
         btn.textContent = "Actualizar datos";
