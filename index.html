@@ -559,9 +559,9 @@
         <button class="nav-btn" data-view="ingresos">
           <span class="nav-left">
             <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
-            <span>Ingresos & Proy.</span>
+            <span>Ingresos & Fijos</span>
           </span>
-          <span class="nav-tag" id="tagIng">Sí/No</span>
+          <span class="nav-tag" id="tagIng">Real</span>
         </button>
         <button class="nav-btn" data-view="movimientos">
           <span class="nav-left">
@@ -704,6 +704,15 @@
       return `${parseInt(d, 10)} de ${months[m] || m}`;
     }
 
+    function getLiveDisponibleDic() {
+      const bcpTotal = decTransactions
+        .filter(t => t.method === "Efectivo/Débito")
+        .reduce((s, t) => s + t.amount, 0);
+      const realInc = decIncomes.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+      const realFix = decFixed.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+      return summaries.dic.saldoInicial + realInc - realFix - summaries.dic.prestamos - bcpTotal;
+    }
+
     function renderTxCards(list) {
       if (!list.length) return `<div class="card"><p style="color:var(--muted);text-align:center">No hay movimientos para mostrar.</p></div>`;
       const groups = {};
@@ -711,7 +720,7 @@
         if (!groups[t.date]) groups[t.date] = [];
         groups[t.date].push(t);
       });
-      return Object.entries(groups).map(([date, items]) => {
+      return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0])).map(([date, items]) => {
         const daySum = items.reduce((s, x) => s + x.amount, 0);
         return `
           <div class="day-group">
@@ -785,7 +794,7 @@
           </div>
           <div class="kpi-grid">
             <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Gastos Diarios</div><div class="kpi-value">${fmt(total)}</div><div class="kpi-sub">Saldo inicial: ${fmt(summaries.dic.saldoInicial)}</div></div>
-            <div class="kpi-card" id="goBcp" style="--accent:#3b82f6;cursor:pointer" title="Ver detalle en Tarjeta BCP"><div class="kpi-label">Disponible BCP →</div><div class="kpi-value" style="color:#60a5fa">${fmt(summaries.dic.disponible)}</div><div class="kpi-sub">Tras fijos (${fmt(summaries.dic.fijos)}), préstamo y débito</div></div>
+            <div class="kpi-card" id="goBcp" style="--accent:#3b82f6;cursor:pointer" title="Ver detalle en Tarjeta BCP"><div class="kpi-label">Disponible BCP →</div><div class="kpi-value" style="color:#60a5fa">${fmt(getLiveDisponibleDic())}</div><div class="kpi-sub">Tras fijos (${fmt(summaries.dic.fijos)}), préstamo y débito</div></div>
             <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Tarjeta CMR</div><div class="kpi-value">${fmt(cmr)}</div><div class="kpi-sub">${((cmr / total) * 100).toFixed(1)}% del gasto diario</div></div>
             <div class="kpi-card" style="--accent:var(--indigo)"><div class="kpi-label">Pico Diario</div><div class="kpi-value">${fmt(maxDay)}</div><div class="kpi-sub">Miércoles 02 de diciembre</div></div>
             <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Transacciones</div><div class="kpi-value">${decTransactions.length}</div><div class="kpi-sub">${activeDays} días con consumo</div></div>
@@ -970,7 +979,7 @@
               <div class="vc-top"><span class="vc-brand">CMR Falabella</span><span class="vc-chip"></span></div>
               <div class="vc-mid"><div class="vc-num">•••• •••• •••• 9731</div></div>
               <div class="vc-bottom">
-                <div><div style="opacity:0.7;font-size:0.68rem">UTILIZADO (EXCEL)</div><strong style="font-size:1.1rem">${fmt(cmrExcel)}</strong></div>
+                <div><div style="opacity:0.7;font-size:0.68rem">UTILIZADO</div><strong style="font-size:1.1rem">${fmt(cmrExcel)}</strong></div>
                 <div style="text-align:right"><div style="opacity:0.7;font-size:0.68rem">CORTE</div><strong>19 / DIC</strong></div>
               </div>
             </div>
@@ -1034,7 +1043,7 @@
       const ingresos = summaries.dic.ingresos;
       const bolsaTotal = saldoInicial + ingresos;
       const fijosYPrestamos = summaries.dic.fijos + summaries.dic.prestamos;
-      const disponibleExcel = summaries.dic.disponible;
+      const disponibleExcel = getLiveDisponibleDic();
 
       main.innerHTML = `
         <div class="page-header">
@@ -1046,7 +1055,7 @@
               <div class="vc-top"><span class="vc-brand">BCP <span style="color:#ff7800">●</span> Débito</span><span class="vc-chip"></span></div>
               <div class="vc-mid"><div class="vc-num">CUENTA SOLES · S/</div></div>
               <div class="vc-bottom">
-                <div><div style="opacity:0.7;font-size:0.68rem">DISPONIBLE (EXCEL)</div><strong style="font-size:1.1rem">${fmt(disponibleExcel)}</strong></div>
+                <div><div style="opacity:0.7;font-size:0.68rem">DISPONIBLE REAL</div><strong style="font-size:1.1rem">${fmt(disponibleExcel)}</strong></div>
                 <div style="text-align:right"><div style="opacity:0.7;font-size:0.68rem">GASTOS DIARIOS</div><strong>${fmt(bcpTotal)}</strong></div>
               </div>
             </div>
@@ -1063,7 +1072,7 @@
                   <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (bcpTotal / bolsaTotal) * 100)}%; background:linear-gradient(90deg, #3b82f6, var(--cyan))"></div></div>
                 </div>
                 <div style="margin-top:14px">
-                  <div class="bar-head"><span>Saldo disponible restante (según Excel)</span><span><strong>${fmt(disponibleExcel)}</strong> (${((disponibleExcel / bolsaTotal) * 100).toFixed(1)}%)</span></div>
+                  <div class="bar-head"><span>Disponible real restante</span><span><strong>${fmt(disponibleExcel)}</strong> (${((disponibleExcel / bolsaTotal) * 100).toFixed(1)}%)</span></div>
                   <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (disponibleExcel / bolsaTotal) * 100)}%; background:linear-gradient(90deg, var(--emerald), #60a5fa)"></div></div>
                 </div>
               </div>
@@ -1191,7 +1200,7 @@
     function renderIngresos(main) {
       if (activeMonth !== "dic") {
         main.innerHTML = `
-          <div class="page-header"><div><h1>Ingresos & Proyección · Noviembre 2026</h1><p>Mes cerrado: total de ingresos ${fmt(summaries.nov.ingresos)} · Gastos fijos ${fmt(summaries.nov.fijos)}</p></div></div>
+          <div class="page-header"><div><h1>Ingresos & Gastos Fijos · Noviembre 2026</h1><p>Mes cerrado: ingresos ${fmt(summaries.nov.ingresos)} · Gastos fijos ${fmt(summaries.nov.fijos)}</p></div></div>
           <div class="kpi-grid">
             <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Ingresos Noviembre</div><div class="kpi-value">${fmt(summaries.nov.ingresos)}</div><div class="kpi-sub">Saldo inicial: ${fmt(summaries.nov.saldoInicial)}</div></div>
             <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Gastos Fijos</div><div class="kpi-value">${fmt(summaries.nov.fijos)}</div><div class="kpi-sub">Mes cerrado</div></div>
@@ -1203,83 +1212,59 @@
 
       const realInc = decIncomes.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
       const realFix = decFixed.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
-      const simInc = simIncomes.filter(x => x.active).reduce((s, x) => s + x.amount, 0) + simExtras.filter(x => x.type === "inc").reduce((s, x) => s + x.amount, 0);
-      const simFix = simFixed.filter(x => x.active).reduce((s, x) => s + x.amount, 0) + simExtras.filter(x => x.type === "fix").reduce((s, x) => s + x.amount, 0);
-      const delta = (simInc - realInc) - (simFix - realFix);
-      const proyectado = summaries.dic.disponible + delta;
-      const deltaLabel = delta === 0 ? "Sin cambios vs. Excel" : `${delta > 0 ? "+" : "-"}${fmt(Math.abs(delta))} vs. Excel`;
+      const disponibleLive = getLiveDisponibleDic();
 
       main.innerHTML = `
         <div class="page-header">
-          <div><h1>Ingresos & Proyección · Diciembre 2026</h1><p>Toca Sí / No en cualquier ítem para actualizarlo directamente en tu Excel</p></div>
-          <button class="back-btn" id="btnResetSim">↺ Limpiar simulados</button>
+          <div><h1>Ingresos & Gastos Fijos · Diciembre 2026</h1><p>Toca Sí / No para activar o desactivar cada monto en tu cuenta real</p></div>
         </div>
         <div class="kpi-grid">
-          <div class="kpi-card" style="--accent:#3b82f6"><div class="kpi-label">Disponible Real (Excel)</div><div class="kpi-value">${fmt(summaries.dic.disponible)}</div><div class="kpi-sub">Sincronizado con Tarjeta BCP</div></div>
-          <div class="kpi-card" style="--accent:${delta >= 0 ? "var(--emerald)" : "var(--rose)"}"><div class="kpi-label">Disponible Proyectado</div><div class="kpi-value" style="color:${delta >= 0 ? "var(--emerald)" : "var(--rose)"}">${fmt(proyectado)}</div><div class="kpi-sub">${deltaLabel}</div></div>
-          <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Ingresos (Real)</div><div class="kpi-value">${fmt(simInc)}</div><div class="kpi-sub">Real Excel: ${fmt(realInc)}</div></div>
-          <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Fijos (Real)</div><div class="kpi-value">${fmt(simFix)}</div><div class="kpi-sub">Real Excel: ${fmt(realFix)}</div></div>
+          <div class="kpi-card" style="--accent:#3b82f6"><div class="kpi-label">Disponible Real</div><div class="kpi-value" style="color:#60a5fa">${fmt(disponibleLive)}</div><div class="kpi-sub">Saldo real tras ingresos, fijos, préstamo y débito</div></div>
+          <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Ingresos Activos</div><div class="kpi-value">${fmt(realInc)}</div><div class="kpi-sub">${decIncomes.filter(x => x.active).length}/${decIncomes.length} marcados en Sí</div></div>
+          <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Fijos Activos</div><div class="kpi-value">${fmt(realFix)}</div><div class="kpi-sub">${decFixed.filter(x => x.active).length}/${decFixed.length} marcados en Sí</div></div>
         </div>
 
         <div class="card">
-          <div class="card-title">Simular o Registrar Ingreso</div>
-          <div class="card-sub">Usa <strong>Simular</strong> para probar en pantalla o <strong>Guardar en Excel</strong> para agregarlo como ingreso real en tu Sheet</div>
+          <div class="card-title">+ Registrar Ingreso</div>
+          <div class="card-sub">Guarda directo en tu Google Sheet y actualiza tu Disponible Real</div>
           <div class="filters" style="margin-bottom:0">
-            <select id="simType"><option value="inc">+ Ingreso</option><option value="fix">- Gasto</option></select>
             <input type="text" id="simDesc" placeholder="Ej. Yapeo de 50, comisión, regalo..." />
-            <input type="number" id="simAmt" step="0.01" min="0" placeholder="Monto (S/)" style="max-width:150px" />
-            <button class="back-btn" id="btnAddSim" style="background:rgba(34,211,238,0.16);border-color:rgba(34,211,238,0.4);color:var(--cyan)">Simular</button>
-            <button class="back-btn" id="btnSaveExcel" style="background:rgba(52,211,153,0.16);border-color:rgba(52,211,153,0.45);color:var(--emerald)">Guardar en Excel</button>
+            <input type="number" id="simAmt" step="0.01" min="0" inputmode="decimal" placeholder="Monto (S/)" style="max-width:150px" />
+            <button class="back-btn" id="btnSaveExcel" style="background:rgba(52,211,153,0.16);border-color:rgba(52,211,153,0.45);color:var(--emerald)">Guardar Ingreso</button>
           </div>
           <div id="saveExcelMsg" style="font-size:0.78rem;margin-top:10px;${lastSaveBanner ? "color:var(--emerald)" : "display:none"}">${lastSaveBanner}</div>
-          ${simExtras.length ? `
-            <div class="tx-grid" style="margin-top:14px">
-              ${simExtras.map((e, i) => `
-                <div class="tx-card">
-                  <div class="tx-left">
-                    <div class="tx-avatar ${e.type === "inc" ? "cmr" : ""}">${e.type === "inc" ? "+" : "-"}</div>
-                    <div class="tx-info"><div class="tx-title">${e.desc}</div><div class="tx-sub"><span class="pill">Simulado en pantalla</span></div></div>
-                  </div>
-                  <div class="tx-right" style="display:flex;align-items:center;gap:10px">
-                    <div class="tx-amount" style="color:${e.type === "inc" ? "var(--emerald)" : "var(--rose)"}">${e.type === "inc" ? "+" : "-"}${fmt(e.amount)}</div>
-                    <button class="back-btn del-sim" data-idx="${i}" style="padding:4px 9px;font-size:0.74rem">✕</button>
-                  </div>
-                </div>
-              `).join("")}
-            </div>
-          ` : ""}
         </div>
 
         <div class="two-col">
           <div>
-            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Ingresos (${decIncomes.filter(x => x.active).length}/${decIncomes.length} activos)</h2><p>Toca Sí / No para actualizar en Excel</p></div></div>
+            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Ingresos (${decIncomes.filter(x => x.active).length}/${decIncomes.length} activos)</h2><p>Toca Sí / No para aplicar al real</p></div></div>
             <div class="tx-grid">
               ${decIncomes.map((item, idx) => `
                 <div class="tx-card toggle-inc" data-idx="${idx}" style="cursor:pointer;opacity:${item.active ? "1" : "0.78"}">
                   <div class="tx-left">
                     <div class="tx-avatar ${item.active ? "cmr" : "off"}">${item.active ? "Sí" : "No"}</div>
-                    <div class="tx-info"><div class="tx-title">${item.desc}</div><div class="tx-sub"><span class="pill ${item.active ? "cmr" : "off"}">${item.active ? "Cuenta: Sí" : "Pendiente: No"}</span></div></div>
+                    <div class="tx-info"><div class="tx-title">${item.desc}</div><div class="tx-sub"><span class="pill ${item.active ? "cmr" : "off"}">${item.active ? "Activo: Sí" : "No aplicado"}</span></div></div>
                   </div>
                   <div class="tx-right" style="display:flex;align-items:center;gap:10px">
                     <div class="tx-amount">${fmt(item.amount)}</div>
-                    <button class="back-btn del-sheet-item" data-kind="inc" data-idx="${idx}" title="Borrar del Excel" style="padding:4px 9px;font-size:0.74rem;color:var(--rose);border-color:rgba(251,113,133,0.28)">✕</button>
+                    <button class="back-btn del-sheet-item" data-kind="inc" data-idx="${idx}" title="Borrar" style="padding:4px 9px;font-size:0.74rem;color:var(--rose);border-color:rgba(251,113,133,0.28)">✕</button>
                   </div>
                 </div>
               `).join("")}
             </div>
           </div>
           <div>
-            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Gastos Fijos (${decFixed.filter(x => x.active).length}/${decFixed.length} activos)</h2><p>Toca Sí / No para actualizar en Excel</p></div></div>
+            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Gastos Fijos (${decFixed.filter(x => x.active).length}/${decFixed.length} activos)</h2><p>Toca Sí / No para aplicar al real</p></div></div>
             <div class="tx-grid">
               ${decFixed.map((item, idx) => `
                 <div class="tx-card toggle-fix" data-idx="${idx}" style="cursor:pointer;opacity:${item.active ? "1" : "0.78"}">
                   <div class="tx-left">
                     <div class="tx-avatar ${item.active ? "indigo" : "off"}">${item.active ? "Sí" : "No"}</div>
-                    <div class="tx-info"><div class="tx-title">${item.desc}</div><div class="tx-sub"><span class="pill ${item.active ? "deb" : "off"}">${item.active ? "Cuenta: Sí" : "Pendiente: No"}</span></div></div>
+                    <div class="tx-info"><div class="tx-title">${item.desc}</div><div class="tx-sub"><span class="pill ${item.active ? "deb" : "off"}">${item.active ? "Activo: Sí" : "No aplicado"}</span></div></div>
                   </div>
                   <div class="tx-right" style="display:flex;align-items:center;gap:10px">
                     <div class="tx-amount">${fmt(item.amount)}</div>
-                    <button class="back-btn del-sheet-item" data-kind="fix" data-idx="${idx}" title="Borrar del Excel" style="padding:4px 9px;font-size:0.74rem;color:var(--rose);border-color:rgba(251,113,133,0.28)">✕</button>
+                    <button class="back-btn del-sheet-item" data-kind="fix" data-idx="${idx}" title="Borrar" style="padding:4px 9px;font-size:0.74rem;color:var(--rose);border-color:rgba(251,113,133,0.28)">✕</button>
                   </div>
                 </div>
               `).join("")}
@@ -1305,7 +1290,7 @@
         if (avatar) avatar.textContent = "...";
         cardEl.style.pointerEvents = "none";
         cardEl.style.opacity = "0.6";
-        showMsg(`Actualizando "${item.desc}" a "${nextActive ? "Sí" : "No"}" en Excel...`, "var(--cyan)");
+        showMsg(`Actualizando "${item.desc}" a "${nextActive ? "Sí" : "No"}"...`, "var(--cyan)");
         try {
           const res = await fetch(url, {
             method: "POST",
@@ -1319,13 +1304,13 @@
           });
           const result = await res.json();
           if (!res.ok || !result.ok) throw new Error(result.error || "Error al actualizar");
-          lastSaveBanner = `✓ "${item.desc}" marcado como "${nextActive ? "Sí" : "No"}" en Excel y actualizado en Tarjeta BCP.`;
+          lastSaveBanner = `✓ "${item.desc}" marcado como "${nextActive ? "Sí" : "No"}". Disponible real actualizado.`;
           await syncFromSheet(url);
         } catch (err) {
           if (avatar) avatar.textContent = prevText;
           cardEl.style.pointerEvents = "";
           cardEl.style.opacity = item.active ? "1" : "0.78";
-          showMsg("No se pudo actualizar en Excel. Verifica que actualizaste Apps Script con toggleItem.", "var(--rose)");
+          showMsg("No se pudo actualizar. Verifica que actualizaste Apps Script con toggleItem.", "var(--rose)");
         }
       };
 
@@ -1335,29 +1320,10 @@
       document.querySelectorAll(".toggle-fix").forEach(el => el.addEventListener("click", () => {
         toggleSheetItem("fix", Number(el.dataset.idx), el);
       }));
-      document.getElementById("btnResetSim").addEventListener("click", () => {
-        simIncomes = decIncomes.map(x => ({ ...x }));
-        simFixed = decFixed.map(x => ({ ...x }));
-        simExtras = [];
-        renderIngresos(main);
-      });
       lastSaveBanner = "";
-      document.getElementById("btnAddSim").addEventListener("click", () => {
-        const type = document.getElementById("simType").value;
-        const desc = document.getElementById("simDesc").value.trim() || (type === "inc" ? "Ingreso simulado" : "Gasto simulado");
-        const amount = parseFloat(document.getElementById("simAmt").value);
-        if (!amount || amount <= 0) return;
-        simExtras.push({ type, desc, amount });
-        renderIngresos(main);
-      });
       document.getElementById("btnSaveExcel").addEventListener("click", async () => {
         const msgEl = document.getElementById("saveExcelMsg");
         const showMsg = (txt, color) => { msgEl.textContent = txt; msgEl.style.color = color; msgEl.style.display = "block"; };
-        const type = document.getElementById("simType").value;
-        if (type === "fix") {
-          showMsg("Guardar en Excel solo registra ingresos reales. Para gastos diarios sigue usando tu formulario de iPhone.", "var(--amber)");
-          return;
-        }
         const url = localStorage.getItem(STORAGE_KEY);
         if (!url) {
           showMsg("Primero conecta tu Google Sheet con el botón 'Conectar Sheet' en la barra lateral.", "var(--amber)");
@@ -1381,23 +1347,19 @@
           if (!res.ok || !result.ok) throw new Error(result.error || "Error al guardar");
           document.getElementById("simDesc").value = "";
           document.getElementById("simAmt").value = "";
-          lastSaveBanner = `✓ "${desc}" (${fmt(amount)}) guardado en Excel y sincronizado.`;
+          lastSaveBanner = `✓ "${desc}" (${fmt(amount)}) guardado y sumado al Disponible Real.`;
           await syncFromSheet(url);
         } catch (err) {
-          showMsg("No se pudo guardar en Excel. Verifica que actualizaste la nueva versión en Apps Script.", "var(--rose)");
+          showMsg("No se pudo guardar. Verifica que actualizaste Apps Script.", "var(--rose)");
           btn.disabled = false;
-          btn.textContent = "Guardar en Excel";
+          btn.textContent = "Guardar Ingreso";
         }
       });
-      document.querySelectorAll(".del-sim").forEach(el => el.addEventListener("click", () => {
-        simExtras.splice(Number(el.dataset.idx), 1);
-        renderIngresos(main);
-      }));
       document.querySelectorAll(".del-sheet-item").forEach(el => el.addEventListener("click", async (e) => {
         e.stopPropagation();
         const kind = el.dataset.kind;
         const idx = Number(el.dataset.idx);
-        const item = kind === "inc" ? simIncomes[idx] : simFixed[idx];
+        const item = kind === "inc" ? decIncomes[idx] : decFixed[idx];
         if (!item) return;
         const url = localStorage.getItem(STORAGE_KEY);
         const msgEl = document.getElementById("saveExcelMsg");
@@ -1406,7 +1368,7 @@
           showMsg("Primero conecta tu Google Sheet con el botón 'Conectar Sheet' en la barra lateral.", "var(--amber)");
           return;
         }
-        if (!confirm(`¿Borrar "${item.desc}" (${fmt(item.amount)}) de tu Excel?`)) return;
+        if (!confirm(`¿Borrar "${item.desc}" (${fmt(item.amount)})?`)) return;
         el.disabled = true;
         el.textContent = "...";
         try {
@@ -1416,10 +1378,10 @@
           });
           const result = await res.json();
           if (!res.ok || !result.ok) throw new Error(result.error || "Error al borrar");
-          lastSaveBanner = `✓ "${item.desc}" (${fmt(item.amount)}) eliminado del Excel.`;
+          lastSaveBanner = `✓ "${item.desc}" (${fmt(item.amount)}) eliminado.`;
           await syncFromSheet(url);
         } catch (err) {
-          showMsg("No se pudo borrar del Excel. Verifica que actualizaste la nueva versión en Apps Script.", "var(--rose)");
+          showMsg("No se pudo borrar. Verifica que actualizaste Apps Script.", "var(--rose)");
           el.disabled = false;
           el.textContent = "✕";
         }
