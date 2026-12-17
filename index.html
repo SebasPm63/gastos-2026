@@ -1211,14 +1211,14 @@
 
       main.innerHTML = `
         <div class="page-header">
-          <div><h1>Ingresos & Proyección · Diciembre 2026</h1><p>Activa o desactiva tus Sí / No para proyectar tu saldo sin modificar el Excel</p></div>
-          <button class="back-btn" id="btnResetSim">↺ Restablecer al Excel</button>
+          <div><h1>Ingresos & Proyección · Diciembre 2026</h1><p>Toca Sí / No en cualquier ítem para actualizarlo directamente en tu Excel</p></div>
+          <button class="back-btn" id="btnResetSim">↺ Limpiar simulados</button>
         </div>
         <div class="kpi-grid">
-          <div class="kpi-card" style="--accent:#3b82f6"><div class="kpi-label">Disponible Real (Excel)</div><div class="kpi-value">${fmt(summaries.dic.disponible)}</div><div class="kpi-sub">Con lo marcado "Sí" hoy</div></div>
+          <div class="kpi-card" style="--accent:#3b82f6"><div class="kpi-label">Disponible Real (Excel)</div><div class="kpi-value">${fmt(summaries.dic.disponible)}</div><div class="kpi-sub">Sincronizado con Tarjeta BCP</div></div>
           <div class="kpi-card" style="--accent:${delta >= 0 ? "var(--emerald)" : "var(--rose)"}"><div class="kpi-label">Disponible Proyectado</div><div class="kpi-value" style="color:${delta >= 0 ? "var(--emerald)" : "var(--rose)"}">${fmt(proyectado)}</div><div class="kpi-sub">${deltaLabel}</div></div>
-          <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Ingresos (Simulados)</div><div class="kpi-value">${fmt(simInc)}</div><div class="kpi-sub">Real Excel: ${fmt(realInc)}</div></div>
-          <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Fijos (Simulados)</div><div class="kpi-value">${fmt(simFix)}</div><div class="kpi-sub">Real Excel: ${fmt(realFix)}</div></div>
+          <div class="kpi-card" style="--accent:var(--cyan)"><div class="kpi-label">Ingresos (Real)</div><div class="kpi-value">${fmt(simInc)}</div><div class="kpi-sub">Real Excel: ${fmt(realInc)}</div></div>
+          <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Fijos (Real)</div><div class="kpi-value">${fmt(simFix)}</div><div class="kpi-sub">Real Excel: ${fmt(realFix)}</div></div>
         </div>
 
         <div class="card">
@@ -1252,9 +1252,9 @@
 
         <div class="two-col">
           <div>
-            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Ingresos (${simIncomes.filter(x => x.active).length}/${simIncomes.length} activos)</h2><p>Toca Sí / No para simular</p></div></div>
+            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Ingresos (${decIncomes.filter(x => x.active).length}/${decIncomes.length} activos)</h2><p>Toca Sí / No para actualizar en Excel</p></div></div>
             <div class="tx-grid">
-              ${simIncomes.map((item, idx) => `
+              ${decIncomes.map((item, idx) => `
                 <div class="tx-card toggle-inc" data-idx="${idx}" style="cursor:pointer;opacity:${item.active ? "1" : "0.78"}">
                   <div class="tx-left">
                     <div class="tx-avatar ${item.active ? "cmr" : "off"}">${item.active ? "Sí" : "No"}</div>
@@ -1269,9 +1269,9 @@
             </div>
           </div>
           <div>
-            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Gastos Fijos (${simFixed.filter(x => x.active).length}/${simFixed.length} activos)</h2><p>Toca Sí / No para simular</p></div></div>
+            <div class="page-header" style="margin-bottom:10px"><div><h2 style="font-size:1.05rem">Gastos Fijos (${decFixed.filter(x => x.active).length}/${decFixed.length} activos)</h2><p>Toca Sí / No para actualizar en Excel</p></div></div>
             <div class="tx-grid">
-              ${simFixed.map((item, idx) => `
+              ${decFixed.map((item, idx) => `
                 <div class="tx-card toggle-fix" data-idx="${idx}" style="cursor:pointer;opacity:${item.active ? "1" : "0.78"}">
                   <div class="tx-left">
                     <div class="tx-avatar ${item.active ? "indigo" : "off"}">${item.active ? "Sí" : "No"}</div>
@@ -1288,15 +1288,52 @@
         </div>
       `;
 
+      const toggleSheetItem = async (kind, idx, cardEl) => {
+        const list = kind === "inc" ? decIncomes : decFixed;
+        const item = list[idx];
+        if (!item) return;
+        const msgEl = document.getElementById("saveExcelMsg");
+        const showMsg = (txt, color) => { msgEl.textContent = txt; msgEl.style.color = color; msgEl.style.display = "block"; };
+        const url = localStorage.getItem(STORAGE_KEY);
+        if (!url) {
+          showMsg("Primero conecta tu Google Sheet con el botón 'Conectar Sheet' en la barra lateral.", "var(--amber)");
+          return;
+        }
+        const nextActive = !item.active;
+        const avatar = cardEl.querySelector(".tx-avatar");
+        const prevText = avatar ? avatar.textContent : "";
+        if (avatar) avatar.textContent = "...";
+        cardEl.style.pointerEvents = "none";
+        cardEl.style.opacity = "0.6";
+        showMsg(`Actualizando "${item.desc}" a "${nextActive ? "Sí" : "No"}" en Excel...`, "var(--cyan)");
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "toggleItem",
+              kind,
+              desc: item.desc,
+              amount: item.amount,
+              active: nextActive
+            })
+          });
+          const result = await res.json();
+          if (!res.ok || !result.ok) throw new Error(result.error || "Error al actualizar");
+          lastSaveBanner = `✓ "${item.desc}" marcado como "${nextActive ? "Sí" : "No"}" en Excel y actualizado en Tarjeta BCP.`;
+          await syncFromSheet(url);
+        } catch (err) {
+          if (avatar) avatar.textContent = prevText;
+          cardEl.style.pointerEvents = "";
+          cardEl.style.opacity = item.active ? "1" : "0.78";
+          showMsg("No se pudo actualizar en Excel. Verifica que actualizaste Apps Script con toggleItem.", "var(--rose)");
+        }
+      };
+
       document.querySelectorAll(".toggle-inc").forEach(el => el.addEventListener("click", () => {
-        const i = Number(el.dataset.idx);
-        simIncomes[i].active = !simIncomes[i].active;
-        renderIngresos(main);
+        toggleSheetItem("inc", Number(el.dataset.idx), el);
       }));
       document.querySelectorAll(".toggle-fix").forEach(el => el.addEventListener("click", () => {
-        const i = Number(el.dataset.idx);
-        simFixed[i].active = !simFixed[i].active;
-        renderIngresos(main);
+        toggleSheetItem("fix", Number(el.dataset.idx), el);
       }));
       document.getElementById("btnResetSim").addEventListener("click", () => {
         simIncomes = decIncomes.map(x => ({ ...x }));
