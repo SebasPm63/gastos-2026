@@ -990,10 +990,39 @@
     }
 
     function renderCMR(main) {
-      const activeTx = activeMonth === "nov" ? decTransactions : getActiveTx();
-      const cmrTx = activeTx.filter(t => t.method === "Tarjeta CMR");
-      const cmrExcel = cmrTx.reduce((s, t) => s + t.amount, 0);
+      const monthNamesShort = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SET", "OCT", "NOV", "DIC"];
+      const pad2 = (n) => String(n).padStart(2, "0");
+      const toIso = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      const toDMY = (d) => `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+      const toDM = (d) => `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`;
+
+      const today = new Date();
+      const y = today.getFullYear();
+      const m = today.getMonth();
+      const day = today.getDate();
+
+      // Ciclo CMR: del 20 de un mes al 19 del siguiente; pago el 15 del mes posterior al cierre
+      const nextCut = day <= 19 ? new Date(y, m, 19) : new Date(y, m + 1, 19);
+      const prevCut = day <= 19 ? new Date(y, m - 1, 19) : new Date(y, m, 19);
+      const cycleStart = new Date(prevCut.getFullYear(), prevCut.getMonth(), 20);
+      const dueDate = new Date(prevCut.getFullYear(), prevCut.getMonth() + 1, 15);
+      const prevCutIso = toIso(prevCut);
+
+      const cmrPool = [...decTransactions, ...eneTransactions].filter(t => t.method === "Tarjeta CMR");
+      const cmrTx = (activeMonth === "nov" ? decTransactions : getActiveTx()).filter(t => t.method === "Tarjeta CMR");
+      const cmrExcel = cmrPool.reduce((s, t) => s + t.amount, 0);
+      const cmrFacturado = cmrPool.filter(t => t.date <= prevCutIso).reduce((s, t) => s + t.amount, 0);
+      const cmrNoFacturado = cmrPool.filter(t => t.date > prevCutIso).reduce((s, t) => s + t.amount, 0);
+
+      const latestDate = cmrPool.length
+        ? cmrPool.map(t => t.date).sort().slice(-1)[0]
+        : null;
+      const subtitleText = latestDate
+        ? `Consumos CMR registrados al ${formatDayLabel(latestDate)} · Ciclo actual: ${toDM(cycleStart)} al ${toDM(nextCut)}`
+        : `Sin consumos CMR registrados · Ciclo actual: ${toDM(cycleStart)} al ${toDM(nextCut)}`;
+
       const limit = 800;
+      const disponibleCmr = limit - cmrExcel;
       const safeCap = 240;
       const loanCoverage = 139.00;
       const covPct = cmrExcel > 0 ? Math.min(100, (loanCoverage / cmrExcel) * 100) : 100;
@@ -1020,34 +1049,50 @@
 
       main.innerHTML = `
         <div class="page-header">
-          <div><h1>Control Tarjeta CMR</h1><p>Seguimiento visual de tu línea y consumos registrados al 13 de diciembre</p></div>
+          <div><h1>Control Tarjeta CMR</h1><p>${subtitleText}</p></div>
         </div>
         <div class="cmr-panel">
           <div class="cmr-hero" style="margin-bottom:0">
             <div class="virtual-card">
               <div class="vc-top"><span class="vc-brand">CMR Falabella</span><span class="vc-chip"></span></div>
               <div class="vc-mid"><div class="vc-num">•••• •••• •••• 9731</div></div>
-              <div class="vc-bottom">
-                <div><div style="opacity:0.7;font-size:0.68rem">UTILIZADO</div><strong style="font-size:1.1rem">${fmt(cmrExcel)}</strong></div>
-                <div style="text-align:right"><div style="opacity:0.7;font-size:0.68rem">CORTE</div><strong>19 / DIC</strong></div>
+              <div class="vc-bottom" style="gap:10px">
+                <div><div style="opacity:0.7;font-size:0.68rem">UTILIZADO</div><strong style="font-size:1.05rem">${fmt(cmrExcel)}</strong></div>
+                <div><div style="opacity:0.7;font-size:0.68rem">DISPONIBLE</div><strong style="font-size:0.95rem">${fmt(disponibleCmr)}</strong></div>
+                <div style="text-align:right"><div style="opacity:0.7;font-size:0.68rem">PRÓX. CORTE</div><strong>19 / ${monthNamesShort[nextCut.getMonth()]}</strong></div>
               </div>
             </div>
             <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between">
               <div>
                 <div class="card-title">Límite Sano vs. Línea Total</div>
                 <div class="card-sub">Regla del 30%: no pasar de S/ 240.00</div>
-                <div style="margin-top:14px">
-                  <div class="bar-head"><span>Uso sobre línea total S/ 800</span><span><strong>${((cmrExcel / limit) * 100).toFixed(1)}%</strong> (${fmt(limit - cmrExcel)} libres)</span></div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${(cmrExcel / limit) * 100}%; background:linear-gradient(90deg, #10b981, var(--cyan))"></div></div>
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px">
+                  <div style="padding:9px 10px;border-radius:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(52,211,153,0.2)">
+                    <div style="font-size:0.66rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted)">Facturado (al ${toDM(prevCut)})</div>
+                    <div style="font-size:0.95rem;font-weight:700;margin-top:2px">${fmt(cmrFacturado)}</div>
+                  </div>
+                  <div style="padding:9px 10px;border-radius:10px;background:rgba(34,211,238,0.08);border:1px solid rgba(34,211,238,0.2)">
+                    <div style="font-size:0.66rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted)">Nuevo ciclo (desde ${toDM(cycleStart)})</div>
+                    <div style="font-size:0.95rem;font-weight:700;margin-top:2px">${fmt(cmrNoFacturado)}</div>
+                  </div>
+                  <div style="padding:9px 10px;border-radius:10px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.22)">
+                    <div style="font-size:0.66rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted)">Último día de pago</div>
+                    <div style="font-size:0.95rem;font-weight:700;margin-top:2px;color:var(--amber)">${toDMY(dueDate)}</div>
+                  </div>
                 </div>
-                <div style="margin-top:14px">
+                <div style="margin-top:10px">
+                  <div class="bar-head"><span>Uso sobre línea total S/ 800</span><span><strong>${((cmrExcel / limit) * 100).toFixed(1)}%</strong> (${fmt(disponibleCmr)} libres)</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (cmrExcel / limit) * 100)}%; background:linear-gradient(90deg, #10b981, var(--cyan))"></div></div>
+                </div>
+                <div style="margin-top:12px">
                   <div class="bar-head"><span>Uso sobre tope S/ 240</span><span><strong>${fmt(cmrExcel)}</strong> / S/ 240.00</span></div>
                   <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (cmrExcel / safeCap) * 100)}%; background:linear-gradient(90deg, var(--emerald), #10b981)"></div></div>
                 </div>
-                <div style="margin-top:14px">
+                <div style="margin-top:12px">
                   <div class="bar-head"><span>Cobertura proyectada · Ene 2027 (Mari S/ 89 + Ignacio S/ 50)</span><span>${covStatus}</span></div>
                   <div class="bar-track"><div class="bar-fill" style="width:${covPct}%; background:linear-gradient(90deg, var(--amber), var(--emerald))"></div></div>
                 </div>
+                <div style="font-size:0.72rem;color:var(--muted);margin-top:10px">Estimado según fecha de registro. En Falabella los cargos en proceso cerca al día 19 o el seguro desgravamen pueden pasar al siguiente estado de cuenta.</div>
               </div>
             </div>
           </div>
