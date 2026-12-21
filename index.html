@@ -1006,6 +1006,7 @@
       const prevCut = day <= 19 ? new Date(y, m - 1, 19) : new Date(y, m, 19);
       const cycleStart = new Date(prevCut.getFullYear(), prevCut.getMonth(), 20);
       const dueDate = new Date(prevCut.getFullYear(), prevCut.getMonth() + 1, 15);
+      const nextDueDate = new Date(nextCut.getFullYear(), nextCut.getMonth() + 1, 15);
       const prevCutIso = toIso(prevCut);
 
       const cmrPool = [...decTransactions, ...eneTransactions].filter(t => t.method === "Tarjeta CMR");
@@ -1025,10 +1026,10 @@
       const disponibleCmr = limit - cmrExcel;
       const safeCap = 240;
       const loanCoverage = 139.00;
-      const covPct = cmrExcel > 0 ? Math.min(100, (loanCoverage / cmrExcel) * 100) : 100;
-      const covStatus = cmrExcel <= loanCoverage
-        ? `<strong>100% cubierto</strong> (${fmt(loanCoverage - cmrExcel)} a favor)`
-        : `<strong>${covPct.toFixed(1)}% cubierto</strong> (${fmt(cmrExcel - loanCoverage)} de tu bolsillo)`;
+      const covPct = cmrFacturado > 0 ? Math.min(100, (loanCoverage / cmrFacturado) * 100) : 100;
+      const covStatus = cmrFacturado <= loanCoverage
+        ? `<strong>100% cubierto</strong> (${fmt(loanCoverage - cmrFacturado)} a favor)`
+        : `<strong>${covPct.toFixed(1)}% cubierto</strong> (${fmt(cmrFacturado - loanCoverage)} de tu bolsillo)`;
 
       const cmrSubsBase = [
         { key: "youtube", name: "YouTube Premium", fallback: 17.90, day: "Día 30 · Tarifa estudiante" },
@@ -1074,6 +1075,7 @@
                   <div style="padding:9px 10px;border-radius:10px;background:rgba(34,211,238,0.08);border:1px solid rgba(34,211,238,0.2)">
                     <div style="font-size:0.66rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted)">Nuevo ciclo (desde ${toDM(cycleStart)})</div>
                     <div style="font-size:0.95rem;font-weight:700;margin-top:2px">${fmt(cmrNoFacturado)}</div>
+                    <div style="font-size:0.66rem;color:var(--cyan);margin-top:2px">Paga ${toDMY(nextDueDate)}</div>
                   </div>
                   <div style="padding:9px 10px;border-radius:10px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.22)">
                     <div style="font-size:0.66rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted)">Último día de pago</div>
@@ -1085,11 +1087,11 @@
                   <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (cmrExcel / limit) * 100)}%; background:linear-gradient(90deg, #10b981, var(--cyan))"></div></div>
                 </div>
                 <div style="margin-top:12px">
-                  <div class="bar-head"><span>Uso sobre tope S/ 240</span><span><strong>${fmt(cmrExcel)}</strong> / S/ 240.00</span></div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (cmrExcel / safeCap) * 100)}%; background:linear-gradient(90deg, var(--emerald), #10b981)"></div></div>
+                  <div class="bar-head"><span>Tope sano S/ 240 · Nuevo ciclo (desde ${toDM(cycleStart)})</span><span><strong>${fmt(cmrNoFacturado)}</strong> / S/ 240.00</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (cmrNoFacturado / safeCap) * 100)}%; background:linear-gradient(90deg, var(--emerald), #10b981)"></div></div>
                 </div>
                 <div style="margin-top:12px">
-                  <div class="bar-head"><span>Cobertura proyectada · Ene 2027 (Mari S/ 89 + Ignacio S/ 50)</span><span>${covStatus}</span></div>
+                  <div class="bar-head"><span>Cobertura pago ${toDMY(dueDate)} (Mari S/ 89 + Ignacio S/ 50)</span><span>${covStatus}</span></div>
                   <div class="bar-track"><div class="bar-fill" style="width:${covPct}%; background:linear-gradient(90deg, var(--amber), var(--emerald))"></div></div>
                 </div>
                 <div style="font-size:0.72rem;color:var(--muted);margin-top:10px">Estimado según fecha de registro. En Falabella los cargos en proceso cerca al día 19 o el seguro desgravamen pueden pasar al siguiente estado de cuenta.</div>
