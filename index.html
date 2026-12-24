@@ -939,7 +939,7 @@
     html[data-theme="dark"] .nav-btn.active[data-view="resumen"] { border-color: rgba(56, 189, 248, 0.38); }
     html[data-theme="dark"] .nav-btn.active[data-view="categorias"] { border-color: rgba(251, 113, 133, 0.38); }
 
-    /* === Compact Préstamos Bento Section (inside Resumen General) === */
+    /* === Compact Préstamos Bento Section (inside Ingresos & Fijos) === */
     .resumen-bento-row {
       display: grid;
       grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
@@ -1470,9 +1470,7 @@
             <div class="card-sub">Gasto acumulado por cada día</div>
             <div class="chart-wrap"><canvas id="resumenChart"></canvas></div>
           </div>
-          <div id="resumenPrestamosMount"></div>
         `;
-        mountPrestamosWidget(document.getElementById("resumenPrestamosMount"));
         document.getElementById("goBcp").addEventListener("click", () => {
           document.querySelector('.nav-btn[data-view="bcp"]').click();
         });
@@ -2027,7 +2025,9 @@
             </div>
           </div>
         </div>
+        <div id="ingresosPrestamosMount" style="margin-top:8px"></div>
       `;
+      mountPrestamosWidget(document.getElementById("ingresosPrestamosMount"));
 
       const toggleSheetItem = async (kind, idx, cardEl) => {
         const list = kind === "inc" ? getActiveIncomes() : getActiveFixed();
@@ -2298,7 +2298,7 @@
       }
     });
 
-    // === Préstamos compactos dentro de Resumen General (localStorage) ===
+    // === Préstamos compactos dentro de Ingresos & Fijos (localStorage) ===
     const LOANS_KEY = "gastos_prestamos_v2";
     const DEFAULT_LOANS = [
       {
