@@ -938,6 +938,210 @@
     html[data-theme="dark"] .nav-btn.active[data-view="fijos"] { border-color: rgba(167, 139, 250, 0.38); }
     html[data-theme="dark"] .nav-btn.active[data-view="resumen"] { border-color: rgba(56, 189, 248, 0.38); }
     html[data-theme="dark"] .nav-btn.active[data-view="categorias"] { border-color: rgba(251, 113, 133, 0.38); }
+
+    /* === Compact Préstamos Bento Section (inside Resumen General) === */
+    .resumen-bento-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+      gap: 16px;
+      margin-top: 16px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .resumen-bento-row { grid-template-columns: 1fr; }
+    }
+    .loan-stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+    .loan-stat-pill {
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.04);
+      border: 1px solid rgba(15, 23, 42, 0.07);
+      font-size: 0.76rem;
+      color: var(--muted, #64748b);
+    }
+    .loan-stat-pill strong { color: var(--text, #0f172a); font-weight: 700; margin-left: 4px; }
+    .loan-stat-pill.gain strong { color: #059669; }
+    html[data-theme="dark"] .loan-stat-pill {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    html[data-theme="dark"] .loan-stat-pill.gain strong { color: #34d399; }
+
+    .loan-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+    .loan-filters { display:flex; flex-wrap:wrap; gap:5px; }
+    .loan-chip {
+      border: 1px solid rgba(15, 23, 42, 0.10);
+      background: rgba(255, 255, 255, 0.65);
+      color: #475569;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .loan-chip.active { background: #0f172a; color: #f8fafc; border-color: #0f172a; }
+    html[data-theme="dark"] .loan-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+    }
+    html[data-theme="dark"] .loan-chip.active { background: #f97316; border-color: #f97316; color: #0f172a; }
+
+    .loan-btn-primary {
+      border: none;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25);
+    }
+    .loan-btn-primary:hover { opacity: 0.94; }
+
+    .loan-form-box {
+      padding: 12px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      background: rgba(249, 115, 22, 0.05);
+      border: 1px solid rgba(249, 115, 22, 0.22);
+    }
+    .loan-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+    .loan-field label {
+      display: block;
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--muted, #64748b);
+      margin-bottom: 3px;
+      text-transform: uppercase;
+    }
+    .loan-field input, .loan-field select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: rgba(255, 255, 255, 0.88);
+      color: #0f172a;
+      font-size: 0.78rem;
+      font-family: inherit;
+    }
+    html[data-theme="dark"] .loan-field input,
+    html[data-theme="dark"] .loan-field select {
+      background: rgba(15, 23, 42, 0.68);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #f1f5f9;
+    }
+
+    .loan-row {
+      display: grid;
+      grid-template-columns: minmax(140px, 1.4fr) auto auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.03);
+      border: 1px solid rgba(15, 23, 42, 0.07);
+      margin-bottom: 8px;
+    }
+    html[data-theme="dark"] .loan-row {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.07);
+    }
+    .loan-row.is-paid { opacity: 0.62; }
+    .loan-person { font-weight: 700; font-size: 0.85rem; color: var(--text, #0f172a); display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .loan-meta { font-size: 0.71rem; color: var(--muted, #64748b); margin-top: 2px; }
+    .loan-badge {
+      display: inline-flex;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
+    .loan-badge.own { background: rgba(59, 130, 246, 0.14); color: #2563eb; }
+    .loan-badge.interest { background: rgba(16, 185, 129, 0.14); color: #059669; }
+    .loan-badge.due-late { background: rgba(244, 63, 94, 0.14); color: #e11d48; }
+    .loan-badge.due-soon { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+    .loan-badge.due-ok { background: rgba(100, 116, 139, 0.12); color: #475569; }
+    .loan-badge.paid { background: rgba(16, 185, 129, 0.16); color: #047857; }
+    html[data-theme="dark"] .loan-badge.own { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
+    html[data-theme="dark"] .loan-badge.interest { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+    html[data-theme="dark"] .loan-badge.due-late { background: rgba(244, 63, 94, 0.24); color: #fda4af; }
+    html[data-theme="dark"] .loan-badge.due-soon { background: rgba(245, 158, 11, 0.24); color: #fcd34d; }
+    html[data-theme="dark"] .loan-badge.due-ok { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+    html[data-theme="dark"] .loan-badge.paid { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+
+    .loan-amounts { text-align: right; white-space: nowrap; }
+    .loan-amt-main { font-weight: 700; font-size: 0.86rem; color: var(--text, #0f172a); }
+    .loan-amt-sub { font-size: 0.69rem; color: #059669; font-weight: 600; }
+    html[data-theme="dark"] .loan-amt-sub { color: #34d399; }
+    .loan-amt-sub.is-ref { color: var(--muted, #64748b); font-weight: 500; }
+
+    .loan-actions { display:flex; gap:4px; flex-wrap:nowrap; }
+    .loan-action-btn {
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: rgba(255, 255, 255, 0.78);
+      color: #334155;
+      padding: 4px 7px;
+      border-radius: 7px;
+      font-size: 0.70rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .loan-action-btn.pay { color: #059669; border-color: rgba(16, 185, 129, 0.35); }
+    .loan-action-btn.del { color: #e11d48; border-color: rgba(244, 63, 94, 0.28); }
+    html[data-theme="dark"] .loan-action-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+    }
+    html[data-theme="dark"] .loan-action-btn.pay { color: #34d399; border-color: rgba(52, 211, 153, 0.35); }
+    html[data-theme="dark"] .loan-action-btn.del { color: #fda4af; border-color: rgba(251, 113, 133, 0.32); }
+
+    .timeline-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.03);
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+    }
+    html[data-theme="dark"] .timeline-item {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.07);
+    }
+    .sim-result {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.22);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+    }
+    html[data-theme="dark"] .sim-result {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(52, 211, 153, 0.25);
+    }
+    @media (max-width: 640px) {
+      .loan-row { grid-template-columns: 1fr auto; }
+      .loan-actions { grid-column: 1 / -1; justify-content: flex-end; }
+    }
   </style>
 </head>
 <body>
@@ -1266,7 +1470,9 @@
             <div class="card-sub">Gasto acumulado por cada día</div>
             <div class="chart-wrap"><canvas id="resumenChart"></canvas></div>
           </div>
+          <div id="resumenPrestamosMount"></div>
         `;
+        mountPrestamosWidget(document.getElementById("resumenPrestamosMount"));
         document.getElementById("goBcp").addEventListener("click", () => {
           document.querySelector('.nav-btn[data-view="bcp"]').click();
         });
@@ -2091,6 +2297,370 @@
         btn.textContent = "✕";
       }
     });
+
+    // === Préstamos compactos dentro de Resumen General (localStorage) ===
+    const LOANS_KEY = "gastos_prestamos_v2";
+    const DEFAULT_LOANS = [
+      {
+        id: "loan-mary-89",
+        person: "Mary",
+        type: "own",
+        capital: 50.00,
+        interestMode: "fixed",
+        interestValue: 39.00,
+        startDate: "2026-12-10",
+        dueDate: "2027-01-10",
+        status: "pending",
+        note: "Interés Mary (39) + retorno de 50"
+      },
+      {
+        id: "loan-ignacio-50",
+        person: "Ignacio",
+        type: "interest",
+        capital: 0.00,
+        interestMode: "fixed",
+        interestValue: 50.00,
+        startDate: "2026-12-12",
+        dueDate: "2027-01-12",
+        status: "pending",
+        note: "Comisión Ignacio"
+      },
+      {
+        id: "loan-mary-400",
+        person: "Mary (400)",
+        type: "interest",
+        capital: 400.00,
+        interestMode: "fixed",
+        interestValue: 40.00,
+        startDate: "2026-12-16",
+        dueDate: "2027-01-16",
+        status: "pending",
+        note: "Comisión Mary (400)"
+      }
+    ];
+
+    let loanFilter = "all";
+    let showLoanForm = false;
+    let editingLoanId = null;
+
+    function loadLoans() {
+      try {
+        const raw = localStorage.getItem(LOANS_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_LOANS));
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : JSON.parse(JSON.stringify(DEFAULT_LOANS));
+      } catch {
+        return JSON.parse(JSON.stringify(DEFAULT_LOANS));
+      }
+    }
+    let loansData = loadLoans();
+    function saveLoans() { localStorage.setItem(LOANS_KEY, JSON.stringify(loansData)); }
+
+    function calcLoanInterest(l) {
+      const cap = Number(l.capital) || 0;
+      const val = Number(l.interestValue) || 0;
+      return l.interestMode === "pct" ? (cap * val) / 100 : val;
+    }
+    function getDueBadge(l) {
+      if (l.status === "paid") return { cls: "paid", text: "Pagado" };
+      if (!l.dueDate) return { cls: "due-ok", text: "Sin fecha" };
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const due = new Date(l.dueDate + "T00:00:00");
+      const diffDays = Math.round((due - today) / 86400000);
+      if (diffDays < 0) return { cls: "due-late", text: `Vencido ${Math.abs(diffDays)}d` };
+      if (diffDays === 0) return { cls: "due-soon", text: "Hoy" };
+      if (diffDays <= 5) return { cls: "due-soon", text: `En ${diffDays}d` };
+      return { cls: "due-ok", text: `En ${diffDays}d` };
+    }
+    function fmtShortDate(iso) {
+      if (!iso) return "—";
+      const [y, m, d] = iso.split("-");
+      const months = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+      return `${parseInt(d,10)} ${months[parseInt(m,10)-1] || m}`;
+    }
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function mountPrestamosWidget(mount) {
+      if (!mount) return;
+      const pending = loansData.filter(l => l.status !== "paid");
+      const paid = loansData.filter(l => l.status === "paid");
+
+      const ownOut = pending.filter(l => l.type === "own").reduce((s, l) => s + (Number(l.capital) || 0), 0);
+      const interestPending = pending.reduce((s, l) => s + calcLoanInterest(l), 0);
+      const interestEarned = paid.reduce((s, l) => s + calcLoanInterest(l), 0);
+
+      const upcoming = [...pending].sort((a, b) => (a.dueDate || "9999-12-31").localeCompare(b.dueDate || "9999-12-31")).slice(0, 4);
+
+      const filtered = loansData.filter(l => {
+        if (loanFilter === "own") return l.type === "own";
+        if (loanFilter === "interest") return l.type === "interest";
+        if (loanFilter === "paid") return l.status === "paid";
+        return true;
+      }).sort((a, b) => {
+        if ((a.status === "paid") !== (b.status === "paid")) return a.status === "paid" ? 1 : -1;
+        return (a.dueDate || "9999-12-31").localeCompare(b.dueDate || "9999-12-31");
+      });
+
+      const editLoan = editingLoanId ? loansData.find(x => x.id === editingLoanId) : null;
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      mount.innerHTML = `
+        <div class="resumen-bento-row">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+              <div>
+                <div class="card-title">Préstamos & Cobros</div>
+                <div class="card-sub">Guardado local · separa tu capital propio de lo que es solo interés</div>
+              </div>
+              <button class="loan-btn-primary" id="btnToggleLoanForm" type="button">${showLoanForm ? "✕ Cerrar" : "+ Nuevo"}</button>
+            </div>
+
+            <div class="loan-stats-row">
+              <div class="loan-stat-pill">Capital mío afuera<strong>${fmt(ownOut)}</strong></div>
+              <div class="loan-stat-pill gain">Interés por cobrar<strong>+${fmt(interestPending)}</strong></div>
+              <div class="loan-stat-pill">Ganado<strong>${fmt(interestEarned)}</strong></div>
+            </div>
+
+            ${showLoanForm ? `
+              <form id="loanForm" class="loan-form-box">
+                <div class="loan-form-grid">
+                  <div class="loan-field">
+                    <label>Persona</label>
+                    <input id="lfPerson" type="text" required placeholder="Ej: Carlos" value="${escapeHtml(editLoan ? editLoan.person : "")}">
+                  </div>
+                  <div class="loan-field">
+                    <label>Tipo</label>
+                    <select id="lfType">
+                      <option value="own" ${!editLoan || editLoan.type === "own" ? "selected" : ""}>Monto mío</option>
+                      <option value="interest" ${editLoan && editLoan.type === "interest" ? "selected" : ""}>Solo interés</option>
+                    </select>
+                  </div>
+                  <div class="loan-field">
+                    <label>Capital (S/)</label>
+                    <input id="lfCapital" type="number" step="0.01" min="0" required placeholder="0.00" value="${editLoan ? editLoan.capital : ""}">
+                  </div>
+                  <div class="loan-field">
+                    <label>Interés</label>
+                    <div style="display:flex;gap:4px">
+                      <input id="lfInterestVal" type="number" step="0.01" min="0" value="${editLoan ? editLoan.interestValue : "0"}">
+                      <select id="lfInterestMode" style="width:58px;flex-shrink:0">
+                        <option value="fixed" ${!editLoan || editLoan.interestMode === "fixed" ? "selected" : ""}>S/</option>
+                        <option value="pct" ${editLoan && editLoan.interestMode === "pct" ? "selected" : ""}>%</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="loan-field">
+                    <label>Inicio</label>
+                    <input id="lfStart" type="date" value="${editLoan ? editLoan.startDate : todayIso}">
+                  </div>
+                  <div class="loan-field">
+                    <label>Fecha pago</label>
+                    <input id="lfDue" type="date" value="${editLoan ? editLoan.dueDate : ""}">
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+                  <input id="lfNote" type="text" placeholder="Nota opcional..." value="${escapeHtml(editLoan ? editLoan.note : "")}" style="flex:1;min-width:140px;padding:6px 8px;border-radius:8px;border:1px solid rgba(15,23,42,0.14);background:rgba(255,255,255,0.85);color:#0f172a;font-size:0.78rem">
+                  <button class="loan-btn-primary" type="submit">${editLoan ? "Guardar" : "Agregar"}</button>
+                </div>
+              </form>
+            ` : ""}
+
+            <div class="loan-toolbar">
+              <div class="loan-filters">
+                <button class="loan-chip ${loanFilter === "all" ? "active" : ""}" data-lfilter="all">Todos (${loansData.length})</button>
+                <button class="loan-chip ${loanFilter === "own" ? "active" : ""}" data-lfilter="own">Monto mío</button>
+                <button class="loan-chip ${loanFilter === "interest" ? "active" : ""}" data-lfilter="interest">Solo interés</button>
+                <button class="loan-chip ${loanFilter === "paid" ? "active" : ""}" data-lfilter="paid">Pagados (${paid.length})</button>
+              </div>
+              <button class="loan-action-btn" id="btnResetDemoLoans" type="button" title="Restaurar registros iniciales">↺ Iniciales</button>
+            </div>
+
+            ${filtered.length === 0 ? `
+              <div style="padding:18px;text-align:center;font-size:0.8rem;color:var(--muted,#64748b)">Sin préstamos en este filtro.</div>
+            ` : filtered.map(l => {
+              const cap = Number(l.capital) || 0;
+              const interest = calcLoanInterest(l);
+              const due = getDueBadge(l);
+              const isOwn = l.type === "own";
+              const incoming = isOwn ? cap + interest : interest;
+              return `
+                <div class="loan-row ${l.status === "paid" ? "is-paid" : ""}">
+                  <div>
+                    <div class="loan-person">
+                      <span>${escapeHtml(l.person)}</span>
+                      <span class="loan-badge ${isOwn ? "own" : "interest"}">${isOwn ? "Monto mío" : "Solo interés"}</span>
+                      <span class="loan-badge ${due.cls}">${due.text}</span>
+                    </div>
+                    <div class="loan-meta">${fmtShortDate(l.startDate)} → <strong>${fmtShortDate(l.dueDate)}</strong>${l.note ? ` · ${escapeHtml(l.note)}` : ""}</div>
+                  </div>
+                  <div class="loan-amounts">
+                    <div class="loan-amt-main">${fmt(incoming)}</div>
+                    <div class="loan-amt-sub ${isOwn ? "" : "is-ref"}">${isOwn ? `cap ${fmt(cap)}${interest > 0 ? ` + int ${fmt(interest)}` : ""}` : `ref ${fmt(cap)} · int +${fmt(interest)}`}</div>
+                  </div>
+                  <div class="loan-actions">
+                    <button class="loan-action-btn" data-laction="copy" data-lid="${l.id}" title="Copiar recordatorio para WhatsApp">📋</button>
+                    <button class="loan-action-btn pay" data-laction="toggle" data-lid="${l.id}" title="${l.status === "paid" ? "Reactivar" : "Marcar pagado"}">${l.status === "paid" ? "↩" : "✓"}</button>
+                    <button class="loan-action-btn" data-laction="edit" data-lid="${l.id}" title="Editar">✎</button>
+                    <button class="loan-action-btn del" data-laction="del" data-lid="${l.id}" title="Eliminar">✕</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div class="card">
+              <div class="card-title">Próximos cobros</div>
+              <div class="card-sub">Ordenados por fecha · solo suma lo que te entra</div>
+              <div style="margin-top:10px">
+                ${upcoming.length === 0 ? `<div style="font-size:0.78rem;color:var(--muted,#64748b)">No hay cobros pendientes.</div>` : upcoming.map(l => {
+                  const cap = Number(l.capital) || 0;
+                  const interest = calcLoanInterest(l);
+                  const incoming = l.type === "own" ? cap + interest : interest;
+                  const due = getDueBadge(l);
+                  return `
+                    <div class="timeline-item">
+                      <div>
+                        <strong>${fmtShortDate(l.dueDate)}</strong> · ${escapeHtml(l.person)}
+                        <span class="loan-badge ${due.cls}" style="margin-left:4px">${due.text}</span>
+                      </div>
+                      <strong style="color:#059669">+${fmt(incoming)}</strong>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+              <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18);display:flex;justify-content:space-between;font-size:0.8rem">
+                <span style="color:var(--muted,#64748b)">Total por entrar</span>
+                <strong>${fmt(ownOut + interestPending)}</strong>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Calculadora rápida</div>
+              <div class="card-sub">Prueba un monto e interés sin guardar el préstamo</div>
+              <div class="loan-form-grid" style="margin-top:10px">
+                <div class="loan-field">
+                  <label>Monto (S/)</label>
+                  <input id="simCap" type="number" step="1" min="0" value="200">
+                </div>
+                <div class="loan-field">
+                  <label>Interés</label>
+                  <div style="display:flex;gap:4px">
+                    <input id="simVal" type="number" step="0.5" min="0" value="10">
+                    <select id="simMode" style="width:54px;flex-shrink:0">
+                      <option value="pct">%</option>
+                      <option value="fixed">S/</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="sim-result">
+                <span>Ganas: <strong id="simGain" style="color:#059669">+S/ 20.00</strong></span>
+                <span>Devuelve: <strong id="simTotal">S/ 220.00</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Filters
+      mount.querySelectorAll("[data-lfilter]").forEach(btn => {
+        btn.addEventListener("click", () => { loanFilter = btn.dataset.lfilter; mountPrestamosWidget(mount); });
+      });
+      const toggleBtn = mount.querySelector("#btnToggleLoanForm");
+      if (toggleBtn) toggleBtn.addEventListener("click", () => {
+        showLoanForm = !showLoanForm;
+        if (!showLoanForm) editingLoanId = null;
+        mountPrestamosWidget(mount);
+      });
+      const resetBtn = mount.querySelector("#btnResetDemoLoans");
+      if (resetBtn) resetBtn.addEventListener("click", () => {
+        if (!confirm("¿Restaurar tus 3 registros iniciales?")) return;
+        loansData = JSON.parse(JSON.stringify(DEFAULT_LOANS));
+        saveLoans();
+        mountPrestamosWidget(mount);
+      });
+      const form = mount.querySelector("#loanForm");
+      if (form) form.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const item = {
+          id: editingLoanId || ("loan-" + Date.now()),
+          person: mount.querySelector("#lfPerson").value.trim(),
+          type: mount.querySelector("#lfType").value,
+          capital: parseFloat(mount.querySelector("#lfCapital").value) || 0,
+          interestMode: mount.querySelector("#lfInterestMode").value,
+          interestValue: parseFloat(mount.querySelector("#lfInterestVal").value) || 0,
+          startDate: mount.querySelector("#lfStart").value,
+          dueDate: mount.querySelector("#lfDue").value,
+          status: editLoan ? editLoan.status : "pending",
+          note: mount.querySelector("#lfNote").value.trim()
+        };
+        if (editingLoanId) loansData = loansData.map(x => x.id === editingLoanId ? item : x);
+        else loansData.unshift(item);
+        saveLoans();
+        editingLoanId = null;
+        showLoanForm = false;
+        mountPrestamosWidget(mount);
+      });
+
+      mount.querySelectorAll("[data-laction]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.lid;
+          const act = btn.dataset.laction;
+          const target = loansData.find(x => x.id === id);
+          if (!target) return;
+          if (act === "toggle") {
+            loansData = loansData.map(x => x.id === id ? { ...x, status: x.status === "paid" ? "pending" : "paid" } : x);
+            saveLoans();
+            mountPrestamosWidget(mount);
+          } else if (act === "edit") {
+            editingLoanId = id;
+            showLoanForm = true;
+            mountPrestamosWidget(mount);
+          } else if (act === "del") {
+            if (!confirm(`¿Eliminar "${target.person}"?`)) return;
+            loansData = loansData.filter(x => x.id !== id);
+            saveLoans();
+            mountPrestamosWidget(mount);
+          } else if (act === "copy") {
+            const cap = Number(target.capital) || 0;
+            const interest = calcLoanInterest(target);
+            const amt = target.type === "own" ? cap + interest : interest;
+            const msg = `Hola ${target.person.replace(/\s*\(ejemplo\)/i, "")}, te escribo para recordarte lo de ${fmt(amt)} para el ${fmtShortDate(target.dueDate)}. ¡Avísame cualquier cosa!`;
+            try {
+              await navigator.clipboard.writeText(msg);
+              btn.textContent = "✓";
+              setTimeout(() => { btn.textContent = "📋"; }, 1200);
+            } catch {
+              prompt("Copia este mensaje:", msg);
+            }
+          }
+        });
+      });
+
+      // Quick simulator
+      const sCap = mount.querySelector("#simCap");
+      const sVal = mount.querySelector("#simVal");
+      const sMode = mount.querySelector("#simMode");
+      const sGain = mount.querySelector("#simGain");
+      const sTot = mount.querySelector("#simTotal");
+      function updateSim() {
+        const c = parseFloat(sCap.value) || 0;
+        const v = parseFloat(sVal.value) || 0;
+        const g = sMode.value === "pct" ? (c * v) / 100 : v;
+        sGain.textContent = "+" + fmt(g);
+        sTot.textContent = fmt(c + g);
+      }
+      if (sCap && sVal && sMode) {
+        sCap.addEventListener("input", updateSim);
+        sVal.addEventListener("input", updateSim);
+        sMode.addEventListener("change", updateSim);
+        updateSim();
+      }
+    }
 
     const savedUrl = localStorage.getItem(STORAGE_KEY);
     if (savedUrl) syncFromSheet(savedUrl);
