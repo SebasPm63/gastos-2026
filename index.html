@@ -939,6 +939,37 @@
     html[data-theme="dark"] .nav-btn.active[data-view="resumen"] { border-color: rgba(56, 189, 248, 0.38); }
     html[data-theme="dark"] .nav-btn.active[data-view="categorias"] { border-color: rgba(251, 113, 133, 0.38); }
 
+    /* === Highlight for Taxi Category === */
+    .tx-card.is-taxi {
+      border-left: 3px solid #f59e0b !important;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.08), rgba(255, 255, 255, 0.72) 28%) !important;
+    }
+    .tx-avatar.taxi {
+      background: rgba(245, 158, 11, 0.18) !important;
+      color: #b45309 !important;
+      border: 1px solid rgba(245, 158, 11, 0.32) !important;
+    }
+    .pill.taxi {
+      background: rgba(245, 158, 11, 0.18) !important;
+      color: #b45309 !important;
+      border: 1px solid rgba(245, 158, 11, 0.35) !important;
+      font-weight: 700;
+    }
+    html[data-theme="dark"] .tx-card.is-taxi {
+      border-left-color: #fbbf24 !important;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(30, 41, 59, 0.58) 32%) !important;
+    }
+    html[data-theme="dark"] .tx-avatar.taxi {
+      background: rgba(245, 158, 11, 0.24) !important;
+      color: #fcd34d !important;
+      border-color: rgba(251, 191, 36, 0.40) !important;
+    }
+    html[data-theme="dark"] .pill.taxi {
+      background: rgba(245, 158, 11, 0.22) !important;
+      color: #fcd34d !important;
+      border-color: rgba(251, 191, 36, 0.38) !important;
+    }
+
     /* === Compact Préstamos Bento Section (inside Ingresos & Fijos) === */
     .resumen-bento-row {
       display: grid;
@@ -1393,13 +1424,15 @@
               <span>Subtotal: ${fmt(daySum)}</span>
             </div>
             <div class="tx-grid">
-              ${items.map(t => `
-                <div class="tx-card">
+              ${items.map(t => {
+                const isTaxi = String(t.cat || "").trim().toLowerCase() === "taxi";
+                return `
+                <div class="tx-card${isTaxi ? " is-taxi" : ""}">
                   <div class="tx-left">
-                    <div class="tx-avatar ${t.method === "Tarjeta CMR" ? "cmr" : ""}">${t.place.charAt(0).toUpperCase()}</div>
+                    <div class="tx-avatar ${isTaxi ? "taxi" : (t.method === "Tarjeta CMR" ? "cmr" : "")}">${t.place.charAt(0).toUpperCase()}</div>
                     <div class="tx-info">
                       <div class="tx-title">${t.place} · <span style="font-weight:400;color:var(--muted)">${t.desc}</span></div>
-                      <div class="tx-sub"><span class="pill">${t.cat}</span></div>
+                      <div class="tx-sub"><span class="pill${isTaxi ? " taxi" : ""}">${t.cat}</span></div>
                     </div>
                   </div>
                   <div class="tx-right" style="display:flex;align-items:center;gap:10px">
@@ -1410,7 +1443,7 @@
                     <button class="back-btn del-expense" data-date="${t.date}" data-place="${encodeURIComponent(t.place)}" data-desc="${encodeURIComponent(t.desc)}" data-amount="${t.amount}" title="Borrar del Excel" style="padding:4px 9px;font-size:0.74rem;color:var(--rose);border-color:rgba(251,113,133,0.28)">✕</button>
                   </div>
                 </div>
-              `).join("")}
+              `; }).join("")}
             </div>
           </div>
         `;
