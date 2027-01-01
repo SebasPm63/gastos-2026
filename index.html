@@ -1403,9 +1403,7 @@
     function getLiveDisponible(month = activeMonth) {
       if (month === "nov") return summaries.nov.disponible;
       if (month === "dic") return getLiveDisponibleDic();
-      const saldoIni = (summaries.ene.saldoInicial !== null && summaries.ene.saldoInicial !== undefined)
-        ? summaries.ene.saldoInicial
-        : getLiveDisponibleDic();
+      const saldoIni = getLiveDisponibleDic();
       const bcpTotal = eneTransactions
         .filter(t => t.method === "Efectivo/Débito")
         .reduce((s, t) => s + t.amount, 0);
@@ -1416,9 +1414,7 @@
 
     function getActiveSaldoInicial() {
       if (activeMonth === "ene") {
-        return (summaries.ene.saldoInicial !== null && summaries.ene.saldoInicial !== undefined)
-          ? summaries.ene.saldoInicial
-          : getLiveDisponibleDic();
+        return getLiveDisponibleDic();
       }
       return activeMonth === "dic" ? summaries.dic.saldoInicial : summaries.nov.saldoInicial;
     }
