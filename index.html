@@ -1376,11 +1376,26 @@
     function getActiveMonthName() { return activeMonth === "ene" ? "Enero" : activeMonth === "dic" ? "Diciembre" : "Noviembre"; }
     function getActiveMonthLabel() { return activeMonth === "ene" ? "Enero 2027" : activeMonth === "dic" ? "Diciembre 2026" : "Noviembre 2026"; }
 
+    function getPaidLoansIncome(month = activeMonth) {
+      if (typeof loansData === "undefined" || !Array.isArray(loansData) || typeof calcLoanInterest !== "function") {
+        return 0;
+      }
+      const ymMap = { nov: "2026-11", dic: "2026-12", ene: "2027-01" };
+      const targetYM = ymMap[month];
+      if (!targetYM) return 0;
+      return loansData
+        .filter(l => l.status === "paid" && String(l.dueDate || "").slice(0, 7) === targetYM)
+        .reduce((s, l) => {
+          const interest = calcLoanInterest(l) || 0;
+          return s + (l.type === "own" ? (Number(l.capital) || 0) + interest : interest);
+        }, 0);
+    }
+
     function getLiveDisponibleDic() {
       const bcpTotal = decTransactions
         .filter(t => t.method === "Efectivo/Débito")
         .reduce((s, t) => s + t.amount, 0);
-      const realInc = decIncomes.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+      const realInc = decIncomes.filter(x => x.active).reduce((s, x) => s + x.amount, 0) + getPaidLoansIncome("dic");
       const realFix = decFixed.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
       return summaries.dic.saldoInicial + realInc - realFix - summaries.dic.prestamos - bcpTotal;
     }
@@ -1394,7 +1409,7 @@
       const bcpTotal = eneTransactions
         .filter(t => t.method === "Efectivo/Débito")
         .reduce((s, t) => s + t.amount, 0);
-      const realInc = eneIncomes.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+      const realInc = eneIncomes.filter(x => x.active).reduce((s, x) => s + x.amount, 0) + getPaidLoansIncome("ene");
       const realFix = eneFixed.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
       return saldoIni + realInc - realFix - (summaries.ene.prestamos || 0) - bcpTotal;
     }
@@ -1848,7 +1863,8 @@
       const bcpTx = activeTx.filter(t => t.method === "Efectivo/Débito");
       const bcpTotal = bcpTx.reduce((s, t) => s + t.amount, 0);
       const saldoInicial = activeMonth === "nov" ? summaries.dic.saldoInicial : getActiveSaldoInicial();
-      const ingresos = activeInc.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+      const paidLoansInc = getPaidLoansIncome(activeMonth === "nov" ? "dic" : activeMonth);
+      const ingresos = activeInc.filter(x => x.active).reduce((s, x) => s + x.amount, 0) + paidLoansInc;
       const bolsaTotal = saldoInicial + ingresos;
       const prest = activeMonth === "ene" ? (summaries.ene.prestamos || 0) : summaries.dic.prestamos;
       const fijosYPrestamos = activeFix.filter(x => x.active).reduce((s, x) => s + x.amount, 0) + prest;
@@ -1879,7 +1895,7 @@
             <div class="bento-tile bento-accent-emerald">
               <div class="bento-kicker">Ingresos activos</div>
               <div class="bento-big" style="color:var(--emerald)">${fmt(ingresos)}</div>
-              <div class="bento-sub">Bolsa total: ${fmt(bolsaTotal)}</div>
+              <div class="bento-sub">Bolsa total: ${fmt(bolsaTotal)}${paidLoansInc > 0 ? ` · incl. ${fmt(paidLoansInc)} préstamos` : ""}</div>
             </div>
             <div class="bento-tile bento-accent-blue">
               <div class="bento-kicker">Disponible real</div>
@@ -2041,7 +2057,8 @@
 
       const activeInc = getActiveIncomes();
       const activeFix = getActiveFixed();
-      const realInc = activeInc.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
+      const paidLoansInc = getPaidLoansIncome(activeMonth);
+      const realInc = activeInc.filter(x => x.active).reduce((s, x) => s + x.amount, 0) + paidLoansInc;
       const realFix = activeFix.filter(x => x.active).reduce((s, x) => s + x.amount, 0);
       const disponibleLive = getLiveDisponible();
 
@@ -2051,7 +2068,7 @@
         </div>
         <div class="kpi-grid">
           <div class="kpi-card" style="--accent:#3b82f6"><div class="kpi-label">Disponible Real</div><div class="kpi-value" style="color:#60a5fa">${fmt(disponibleLive)}</div><div class="kpi-sub">Saldo real tras ingresos, fijos, préstamo y débito</div></div>
-          <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Ingresos Activos</div><div class="kpi-value">${fmt(realInc)}</div><div class="kpi-sub">${activeInc.filter(x => x.active).length}/${activeInc.length} marcados en Sí</div></div>
+          <div class="kpi-card" style="--accent:var(--emerald)"><div class="kpi-label">Ingresos Activos</div><div class="kpi-value">${fmt(realInc)}</div><div class="kpi-sub">${activeInc.filter(x => x.active).length}/${activeInc.length} marcados en Sí${paidLoansInc > 0 ? ` · +${fmt(paidLoansInc)} de préstamos pagados` : ""}</div></div>
           <div class="kpi-card" style="--accent:var(--amber)"><div class="kpi-label">Fijos Activos</div><div class="kpi-value">${fmt(realFix)}</div><div class="kpi-sub">${activeFix.filter(x => x.active).length}/${activeFix.length} marcados en Sí</div></div>
         </div>
 
@@ -2658,7 +2675,7 @@
         if (!confirm("¿Restaurar tus 3 registros iniciales?")) return;
         loansData = JSON.parse(JSON.stringify(DEFAULT_LOANS));
         saveLoans();
-        mountPrestamosWidget(mount);
+        render();
       });
       const form = mount.querySelector("#loanForm");
       if (form) form.addEventListener("submit", (ev) => {
@@ -2680,7 +2697,7 @@
         saveLoans();
         editingLoanId = null;
         showLoanForm = false;
-        mountPrestamosWidget(mount);
+        render();
       });
 
       mount.querySelectorAll("[data-laction]").forEach(btn => {
@@ -2692,7 +2709,7 @@
           if (act === "toggle") {
             loansData = loansData.map(x => x.id === id ? { ...x, status: x.status === "paid" ? "pending" : "paid" } : x);
             saveLoans();
-            mountPrestamosWidget(mount);
+            render();
           } else if (act === "edit") {
             editingLoanId = id;
             showLoanForm = true;
@@ -2701,7 +2718,7 @@
             if (!confirm(`¿Eliminar "${target.person}"?`)) return;
             loansData = loansData.filter(x => x.id !== id);
             saveLoans();
-            mountPrestamosWidget(mount);
+            render();
           } else if (act === "copy") {
             const cap = Number(target.capital) || 0;
             const interest = calcLoanInterest(target);
